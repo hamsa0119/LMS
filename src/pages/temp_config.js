@@ -1,0 +1,1447 @@
+import React, { useState, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import {
+    Building2, Users as UsersIcon, Award, Shield,
+    FileText, Mail, Bell, Plus, Search, ArrowLeft,
+    MoreVertical, Edit2, Trash2, X, Briefcase, Layers, List, Settings, Save, Clock, Check
+} from 'lucide-react';
+import './Configuration.css';
+
+const Configuration = () => {
+    const location = useLocation();
+    const navigate = useNavigate();
+    const [activeTab, setActiveTab] = useState('company');
+    const [showModal, setShowModal] = useState(false);
+    const [modalData, setModalData] = useState(null);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [policyLevelFilter, setPolicyLevelFilter] = useState('Company');
+    const [selectedLogoFile, setSelectedLogoFile] = useState(null);
+    const [formColor, setFormColor] = useState('#3b82f6');
+    const [colorHSV, setColorHSV] = useState({ h: 220, s: 76, v: 96 }); // Initial Blue-ish hsv for #3b82f6
+
+    // Mock Data State
+    const [companies, setCompanies] = useState([
+        { id: 1, name: 'SGIC (Pvt) Ltd', code: 'SGIC', logo: 'S', departments: 4, status: 'Active', address: '123 Main St, Colombo' },
+        { id: 2, name: 'OceanView Systems', code: 'OVS', logo: 'O', departments: 2, status: 'Active', address: '456 Sea View, Galle' },
+    ]);
+
+    const [departments, setDepartments] = useState([
+        { id: 1, name: 'Engineering', code: 'ENG', company: 'SGIC (Pvt) Ltd', head: 'John Doe', status: 'Active' },
+        { id: 2, name: 'Human Resources', code: 'HR', company: 'SGIC (Pvt) Ltd', head: 'Jane Smith', status: 'Active' },
+        { id: 3, name: 'Marketing', code: 'MKT', company: 'OceanView Systems', head: 'Mike Ross', status: 'Active' },
+    ]);
+
+    const [designations, setDesignations] = useState([
+        { id: 1, name: 'Software Engineer', code: 'SE', department: 'Engineering', level: 'L2', status: 'Active' },
+        { id: 2, name: 'Senior Developer', code: 'SRD', department: 'Engineering', level: 'L4', status: 'Active' },
+    ]);
+
+    const [roles, setRoles] = useState([
+        { id: 1, name: 'Admin', code: 'ADM', users: 2, permissions: 'Full System Access', status: 'Active' },
+        { id: 2, name: 'Manager', code: 'MGR', users: 8, permissions: 'Approval & Reports', status: 'Active' },
+        { id: 3, name: 'Employee', code: 'EMP', users: 45, permissions: 'Leave Application', status: 'Active' },
+        { id: 4, name: 'Supervisor', code: 'SUP', users: 0, permissions: 'Team Approval', status: 'Active' }
+    ]);
+
+    // Policy Templates (Rule Definitions)
+    const [policyTemplates, setPolicyTemplates] = useState([
+        {
+            id: 1, name: 'Standard Full-Time Policy',
+            annual: 20, sick: 10, maxLeaveDays: 30,
+            accrual: true, accrualRules: 'Monthly', carryForward: true, maxCarry: 5,
+            expiry: 'Dec 31', eligibility: 'Permanent', advanceLeave: true, status: 'Active'
+        },
+        {
+            id: 2, name: 'Trainee/Probation Policy',
+            annual: 5, sick: 5, maxLeaveDays: 10,
+            accrual: false, accrualRules: 'N/A', carryForward: false, maxCarry: 0,
+            expiry: 'Year End', eligibility: 'Trainees', advanceLeave: false, status: 'Active'
+        },
+        {
+            id: 3, name: 'Executive Management Policy',
+            annual: 25, sick: 15, maxLeaveDays: 45,
+            accrual: true, accrualRules: 'Quarterly', carryForward: true, maxCarry: 10,
+            expiry: 'Dec 31', eligibility: 'Permanent', advanceLeave: true, status: 'Active'
+        }
+    ]);
+
+    // Policy Assignments (Level-based mapping)
+    const [policyAssignments, setPolicyAssignments] = useState([
+        { id: 1, templateId: 1, level: 'Company', scope: 'SGIC (Pvt) Ltd', status: 'Active' },
+        { id: 2, templateId: 1, level: 'Department', scope: 'Engineering', status: 'Active' },
+        { id: 3, templateId: 2, level: 'Role', scope: 'Trainees', status: 'Active' },
+        { id: 4, templateId: 3, level: 'Individual', scope: 'John Doe (EMP045)', status: 'Active' },
+    ]);
+
+    const [leaveTypes, setLeaveTypes] = useState([
+        { id: 1, name: 'Annual Leave', code: 'AL', days: 14, color: '#3b82f6', status: 'Active' },
+        { id: 2, name: 'Sick Leave', code: 'SL', days: 7, color: '#ef4444', status: 'Active' },
+        { id: 3, name: 'Casual Leave', code: 'CL', days: 7, color: '#10b981', status: 'Active' },
+        { id: 4, name: 'Maternity Leave', code: 'ML', days: 84, color: '#f59e0b', status: 'Active' },
+        { id: 5, name: 'Lieu Leave', code: 'LL', days: 5, color: '#dc2626', status: 'Active' },
+        { id: 6, name: 'No Pay Leave', code: 'NPL', days: 0, color: '#6b7280', status: 'Active' },
+        { id: 7, name: 'Paternity Leave', code: 'PL', days: 7, color: '#8b5cf6', status: 'Active' },
+    ]);
+
+    const [isPolicyFormOpen, setIsPolicyFormOpen] = useState(false);
+    const [selectedPolicyTypeId, setSelectedPolicyTypeId] = useState(1);
+    const [policySettings, setPolicySettings] = useState({
+        1: { yearlyDays: 20, earlyDays: 5, carryForward: true, cfLimit: 5, maxPerMonth: 3, paid: true, approvalLevel: 'Manager', medicalProof: false, medicalAfter: 0, eligibilityDays: 90, applicableLevel: 'All', status: 'Active' },
+        2: { yearlyDays: 10, earlyDays: 0, carryForward: false, cfLimit: 0, maxPerMonth: 2, paid: true, approvalLevel: 'HR', medicalProof: true, medicalAfter: 3, eligibilityDays: 0, applicableLevel: 'All', status: 'Active' },
+        3: { yearlyDays: 6, earlyDays: 0, carryForward: false, cfLimit: 0, maxPerMonth: 1, paid: true, approvalLevel: 'Manager', medicalProof: false, medicalAfter: 0, eligibilityDays: 30, applicableLevel: 'All', status: 'Active' },
+        4: { yearlyDays: 84, earlyDays: 0, carryForward: false, cfLimit: 0, maxPerMonth: 84, paid: true, approvalLevel: 'Director', medicalProof: true, medicalAfter: 1, eligibilityDays: 365, applicableLevel: 'All', status: 'Active' },
+        5: { yearlyDays: 5, earlyDays: 0, carryForward: false, cfLimit: 0, maxPerMonth: 5, paid: true, approvalLevel: 'Manager', medicalProof: false, medicalAfter: 0, eligibilityDays: 0, applicableLevel: 'All', status: 'Active' },
+        6: { yearlyDays: 0, earlyDays: 0, carryForward: false, cfLimit: 0, maxPerMonth: 0, paid: false, approvalLevel: 'Manager', medicalProof: false, medicalAfter: 0, eligibilityDays: 0, applicableLevel: 'All', status: 'Active' },
+        7: { yearlyDays: 7, earlyDays: 0, carryForward: false, cfLimit: 0, maxPerMonth: 7, paid: true, approvalLevel: 'Manager', medicalProof: false, medicalAfter: 0, eligibilityDays: 180, applicableLevel: 'All', status: 'Active' },
+    });
+
+    const [emailConfig, setEmailConfig] = useState({
+        adminTo: 'admin@sgic.com',
+        adminCc: 'hr@sgic.com',
+        notifyOnSubmit: true,
+        notifyOnApproval: true,
+        notifyOnRejection: true,
+        notifyOnCancellation: true
+    });
+
+    // Prevent background scroll when modal is open
+    useEffect(() => {
+        if (showModal) {
+            document.body.style.overflow = 'hidden';
+        } else {
+            document.body.style.overflow = 'unset';
+        }
+        return () => {
+            document.body.style.overflow = 'unset';
+        };
+    }, [showModal]);
+
+    // Sync state with URL path
+    useEffect(() => {
+        const path = location.pathname.split('/').pop();
+        const validTabs = ['company', 'departments', 'designations', 'roles', 'user-privilege', 'leave-types', 'policy-mgmt', 'leave-policy-mgmt', 'email'];
+        if (validTabs.includes(path)) {
+            setActiveTab(path);
+            setIsPolicyFormOpen(false); // Reset form state when switching tabs
+        }
+    }, [location]);
+
+
+    const PRIVILEGE_COLUMNS = [
+        { key: 'viewEmployees', label: 'View Employees' },
+        { key: 'addEmployees', label: 'Add Employees' },
+        { key: 'editEmployees', label: 'Edit Employees' },
+        { key: 'approveLeave', label: 'Approve Leave' },
+        { key: 'applyLeave', label: 'Apply Leave' },
+        { key: 'leaveRequest', label: 'Leave Request' },
+        { key: 'viewReports', label: 'View Reports' },
+        { key: 'manageSettings', label: 'Manage Settings' },
+        { key: 'leaveHistory', label: 'Leave History' },
+        { key: 'configuration', label: 'Configuration' }
+    ];
+
+    const [userPrivileges, setUserPrivileges] = useState({});
+
+    // Color Utilities
+    const hexToHSV = (hex) => {
+        let r = parseInt(hex.slice(1, 3), 16) / 255;
+        let g = parseInt(hex.slice(3, 5), 16) / 255;
+        let b = parseInt(hex.slice(5, 7), 16) / 255;
+        let max = Math.max(r, g, b), min = Math.min(r, g, b);
+        let h, s, v = max;
+        let d = max - min;
+        s = max === 0 ? 0 : d / max;
+        if (max === min) {
+            h = 0;
+        } else {
+            switch (max) {
+                case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+                case g: h = (b - r) / d + 2; break;
+                case b: h = (r - g) / d + 4; break;
+            }
+            h /= 6;
+        }
+        return { h: h * 360, s: s * 100, v: v * 100 };
+    };
+
+    const hsvToHex = (h, s, v) => {
+        s /= 100; v /= 100;
+        const i = Math.floor(h / 60);
+        const f = h / 60 - i;
+        const p = v * (1 - s);
+        const q = v * (1 - f * s);
+        const t = v * (1 - (1 - f) * s);
+        let r, g, b;
+        switch (i % 6) {
+            case 0: r = v; g = t; b = p; break;
+            case 1: r = q; g = v; b = p; break;
+            case 2: r = p; g = v; b = t; break;
+            case 3: r = p; g = q; b = v; break;
+            case 4: r = t; g = p; b = v; break;
+            case 5: r = v; g = p; b = q; break;
+        }
+        const toHex = x => Math.round(x * 255).toString(16).padStart(2, '0');
+        return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+    };
+
+    const handlePaletteClick = (e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+        const y = Math.max(0, Math.min(100, (1 - (e.clientY - rect.top) / rect.height) * 100));
+        const newHSV = { ...colorHSV, s: x, v: y };
+        setColorHSV(newHSV);
+        setFormColor(hsvToHex(newHSV.h, newHSV.s, newHSV.v));
+    };
+
+    const handleHueClick = (e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+        const newHSV = { ...colorHSV, h: (x / 100) * 360 };
+        setColorHSV(newHSV);
+        setFormColor(hsvToHex(newHSV.h, newHSV.s, newHSV.v));
+    };
+
+    const handlePolicyChange = (typeId, field, value) => {
+        setPolicySettings(prev => ({
+            ...prev,
+            [typeId]: {
+                ...prev[typeId],
+                [field]: value
+            }
+        }));
+    };
+
+    const handlePrivilegeToggle = (key, checked) => {
+        const newState = { ...userPrivileges };
+        newState[key] = checked;
+        setUserPrivileges(newState);
+    };
+
+    const handleRowToggle = (type, ids, checked) => {
+        const newState = { ...userPrivileges };
+        const { roleId, deptId } = ids;
+
+        PRIVILEGE_COLUMNS.forEach(col => {
+            if (type === 'role') {
+                newState[`role-${roleId}-${col.key}`] = checked;
+                departments.forEach(dept => {
+                    newState[`role-${roleId}-dept-${dept.id}-${col.key}`] = checked;
+                    designations.filter(des => des.department === dept.name).forEach(des => {
+                        newState[`role-${roleId}-dept-${dept.id}-desg-${des.id}-${col.key}`] = checked;
+                    });
+                });
+            } else if (type === 'dept') {
+                newState[`role-${roleId}-dept-${deptId}-${col.key}`] = checked;
+                const deptObj = departments.find(d => d.id === deptId);
+                if (deptObj) {
+                    designations.filter(des => des.department === deptObj.name).forEach(des => {
+                        newState[`role-${roleId}-dept-${deptId}-desg-${des.id}-${col.key}`] = checked;
+                    });
+                }
+            }
+        });
+        setUserPrivileges(newState);
+    };
+
+    const handleDelete = (id) => {
+        if (!window.confirm('Are you sure you want to delete this item?')) return;
+
+        switch (activeTab) {
+            case 'company':
+                setCompanies(prev => prev.filter(item => item.id !== id));
+                break;
+            case 'departments':
+                setDepartments(prev => prev.filter(item => item.id !== id));
+                break;
+            case 'designations':
+                setDesignations(prev => prev.filter(item => item.id !== id));
+                break;
+            case 'roles':
+                setRoles(prev => prev.filter(item => item.id !== id));
+                break;
+            case 'leave-types':
+                setLeaveTypes(prev => prev.filter(item => item.id !== id));
+                break;
+            case 'policy-mgmt':
+                setPolicyAssignments(prev => prev.filter(item => item.id !== id));
+                break;
+            case 'leave-policy-mgmt':
+                setPolicyTemplates(prev => prev.filter(item => item.id !== id));
+                break;
+            default:
+                break;
+        }
+    };
+
+    const handleSave = (e) => {
+        if (e) e.preventDefault();
+
+        const form = e.target;
+        const formData = new FormData(form);
+        const newData = Object.fromEntries(formData.entries());
+
+        // Handle numeric parsing & checkboxes for precise schemas
+        if (activeTab === 'leave-policy-mgmt') {
+            newData.accrual = form.accrual?.checked || false;
+            newData.carryForward = form.carryForward?.checked || false;
+            newData.advanceLeave = form.advanceLeave?.checked || false;
+            newData.annual = parseInt(newData.annual, 10) || 0;
+            newData.sick = parseInt(newData.sick, 10) || 0;
+            newData.maxLeaveDays = parseInt(newData.maxLeaveDays, 10) || 0;
+            if (!newData.templateId) newData.templateId = Date.now();
+        } else if (activeTab === 'leave-types') {
+            newData.days = parseInt(newData.days, 10) || 0;
+        } else if (activeTab === 'policy-mgmt') {
+            // Map the entered 'name' from form to 'scope' in assignment
+            newData.scope = newData.name;
+        }
+
+        const isEdit = !!modalData;
+        const newId = isEdit ? modalData.id : Date.now();
+        const payload = { ...modalData, ...newData, id: newId };
+
+        switch (activeTab) {
+            case 'company':
+                if (selectedLogoFile) {
+                    payload.logo = URL.createObjectURL(selectedLogoFile);
+                } else if (!isEdit) {
+                    payload.logo = newData.logo || newData.name?.substring(0, 2).toUpperCase() || 'CP';
+                } else if (newData.logo) {
+                    payload.logo = newData.logo;
+                }
+
+                if (!isEdit) {
+                    payload.departments = 0;
+                    payload.code = ''; // Companies don't use code anymore
+                }
+                setCompanies(prev => isEdit ? prev.map(item => item.id === newId ? payload : item) : [...prev, payload]);
+                setSelectedLogoFile(null); // Reset after save
+                break;
+            case 'departments':
+                if (!isEdit) {
+                    payload.head = 'Unassigned';
+                }
+                setDepartments(prev => isEdit ? prev.map(item => item.id === newId ? payload : item) : [...prev, payload]);
+                break;
+            case 'designations':
+                if (!isEdit) {
+                    payload.employees = 0;
+                }
+                setDesignations(prev => isEdit ? prev.map(item => item.id === newId ? payload : item) : [...prev, payload]);
+                break;
+            case 'roles':
+                if (!isEdit) {
+                    payload.users = 0;
+                    payload.permissions = 'Custom';
+                }
+                setRoles(prev => isEdit ? prev.map(item => item.id === newId ? payload : item) : [...prev, payload]);
+                break;
+            case 'leave-types':
+                if (!isEdit) {
+                    payload.applicableTo = 'All';
+                }
+                setLeaveTypes(prev => isEdit ? prev.map(item => item.id === newId ? payload : item) : [...prev, payload]);
+                break;
+            case 'policy-mgmt':
+                payload.templateId = parseInt(payload.templateId, 10);
+                payload.scope = payload.name; // Map "Policy Name" to scope
+                payload.level = policyLevelFilter; // Map current level filter to level
+                if (!isEdit) {
+                    payload.assignedEmployees = 0;
+                    if (!payload.status) payload.status = 'Active';
+                }
+                setPolicyAssignments(prev => isEdit ? prev.map(item => item.id === newId ? payload : item) : [...prev, payload]);
+                break;
+            case 'leave-policy-mgmt':
+                setPolicyTemplates(prev => isEdit ? prev.map(item => item.id === newId ? payload : item) : [...prev, payload]);
+                break;
+            default:
+                break;
+        }
+
+        setShowModal(false);
+    };
+
+    const openAddModal = () => {
+        setModalData(null);
+        setSelectedLogoFile(null); // Reset when opening modal
+        setFormColor('#3b82f6'); // Default color
+        setColorHSV({ h: 220, s: 76, v: 96 });
+        setShowModal(true);
+    };
+
+    const openEditModal = (item) => {
+        setModalData(item);
+        setSelectedLogoFile(null); // Reset when opening modal
+        if (activeTab === 'leave-types' && item.color) {
+            setFormColor(item.color);
+            setColorHSV(hexToHSV(item.color));
+        }
+        setShowModal(true);
+    };
+
+    const renderGridHeader = (title, count, btnText) => (
+        <div className="tab-header-actions">
+            <div className="header-info">
+                <h2 className="section-title">{title}</h2>
+                <span className="count-badge">{count} Total</span>
+            </div>
+            <div className="header-controls">
+                <div className="search-box-mini">
+                    <Search size={16} className="search-icon-mini" />
+                    <input
+                        type="text"
+                        placeholder={`Search ${title.toLowerCase()}...`}
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                    />
+                </div>
+                <button className="btn-primary flex-items gap-2" onClick={openAddModal}>
+                    <Plus size={18} /> {btnText}
+                </button>
+            </div>
+        </div>
+    );
+
+    const renderCompanyTab = () => (
+        <div className="config-section fade-in">
+            {renderGridHeader('Companies', companies.length, 'Add Company')}
+            <div className="config-table-wrapper">
+                <table className="config-table">
+                    <thead>
+                        <tr>
+                            <th>Logo</th>
+                            <th>Name & Address</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {companies.map(company => (
+                            <tr key={company.id}>
+                                <td>
+                                    <div className="table-logo" style={{ overflow: 'hidden' }}>
+                                        {company.logo?.startsWith('http') || company.logo?.startsWith('blob:') || company.logo?.startsWith('data:') ? (
+                                            <img src={company.logo} alt="logo" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                        ) : (
+                                            company.logo
+                                        )}
+                                    </div>
+                                </td>
+                                <td>
+                                    <div className="font-semibold">{company.name}</div>
+                                    <div className="text-muted text-xs">{company.address}</div>
+                                </td>
+                                <td><span className={`status-pill ${company.status.toLowerCase()}`}>{company.status}</span></td>
+                                <td>
+                                    <div className="table-actions">
+                                        <button className="action-btn edit" onClick={() => openEditModal(company)}><Edit2 size={16} /></button>
+                                        <button className="action-btn delete" onClick={() => handleDelete(company.id)}><Trash2 size={16} /></button>
+                                    </div>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    );
+
+    const renderDepartmentTab = () => (
+        <div className="config-section fade-in">
+            {renderGridHeader('Departments', departments.length, 'Add Department')}
+            <div className="config-table-wrapper">
+                <table className="config-table">
+                    <thead>
+                        <tr>
+                            <th>Icon</th>
+                            <th>Name</th>
+                            <th>Company</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {departments.map(dept => (
+                            <tr key={dept.id}>
+                                <td><div className="table-logo dept"><Briefcase size={16} /></div></td>
+                                <td className="font-semibold">{dept.name}</td>
+                                <td>{dept.company}</td>
+                                <td><span className={`status-pill ${dept.status.toLowerCase()}`}>{dept.status}</span></td>
+                                <td>
+                                    <div className="table-actions">
+                                        <button className="action-btn edit" onClick={() => openEditModal(dept)}><Edit2 size={16} /></button>
+                                        <button className="action-btn delete" onClick={() => handleDelete(dept.id)}><Trash2 size={16} /></button>
+                                    </div>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    );
+
+    const renderDesignationTab = () => (
+        <div className="config-section fade-in">
+            {renderGridHeader('Designations', designations.length, 'Add Designation')}
+            <div className="config-table-wrapper">
+                <table className="config-table">
+                    <thead>
+                        <tr>
+                            <th>Icon</th>
+                            <th>Name</th>
+                            <th>Department</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {designations.map(desg => (
+                            <tr key={desg.id}>
+                                <td><div className="table-logo desg"><Award size={16} /></div></td>
+                                <td className="font-semibold">{desg.name}</td>
+                                <td>{desg.department}</td>
+                                <td><span className={`status-pill ${desg.status.toLowerCase()}`}>{desg.status}</span></td>
+                                <td>
+                                    <div className="table-actions">
+                                        <button className="action-btn edit" onClick={() => openEditModal(desg)}><Edit2 size={16} /></button>
+                                        <button className="action-btn delete" onClick={() => handleDelete(desg.id)}><Trash2 size={16} /></button>
+                                    </div>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    );
+
+    const renderRoleTab = () => (
+        <div className="config-section fade-in">
+            {renderGridHeader('Roles', roles.length, 'Add Role')}
+            <div className="config-table-wrapper">
+                <table className="config-table">
+                    <thead>
+                        <tr>
+                            <th>Icon</th>
+                            <th>Name</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {roles.map(role => (
+                            <tr key={role.id}>
+                                <td><div className="table-logo role"><Shield size={16} /></div></td>
+                                <td className="font-semibold">{role.name}</td>
+                                <td><span className={`status-pill ${role.status.toLowerCase()}`}>{role.status}</span></td>
+                                <td>
+                                    <div className="table-actions">
+                                        <button className="action-btn edit" onClick={() => openEditModal(role)}><Edit2 size={16} /></button>
+                                        <button className="action-btn delete" onClick={() => handleDelete(role.id)}><Trash2 size={16} /></button>
+                                    </div>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+
+            <div className="config-section fade-in" style={{ marginTop: '2rem' }}>
+                <div className="section-header">
+                    <div className="section-title">
+                        <Shield size={20} className="primary-color" />
+                        <div>
+                            <h2>Role Privileges</h2>
+                            <p className="text-muted text-small">Manage access privileges for each role.</p>
+                        </div>
+                    </div>
+                </div>
+                <div className="config-table-wrapper">
+                    <table className="config-table">
+                        <thead>
+                            <tr>
+                                <th>Role</th>
+                                <th style={{ textAlign: 'center' }}>View Employees</th>
+                                <th style={{ textAlign: 'center' }}>Add Employees</th>
+                                <th style={{ textAlign: 'center' }}>Edit Employees</th>
+                                <th style={{ textAlign: 'center' }}>Approve Leave</th>
+                                <th style={{ textAlign: 'center' }}>Apply Leave</th>
+                                <th style={{ textAlign: 'center' }}>Leave Request</th>
+                                <th style={{ textAlign: 'center' }}>View Reports</th>
+                                <th style={{ textAlign: 'center' }}>Manage Settings</th>
+                                <th style={{ textAlign: 'center' }}>Leave History</th>
+                                <th style={{ textAlign: 'center' }}>Configuration</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {roles.map(role => (
+                                <tr key={`${role.id}-privileges`}>
+                                    <td className="font-semibold">{role.name}</td>
+                                    <td style={{ textAlign: 'center' }}><input type="checkbox" defaultChecked={role.id === 1} className="custom-checkbox" /></td>
+                                    <td style={{ textAlign: 'center' }}><input type="checkbox" defaultChecked={role.id === 1} className="custom-checkbox" /></td>
+                                    <td style={{ textAlign: 'center' }}><input type="checkbox" defaultChecked={role.id === 1} className="custom-checkbox" /></td>
+                                    <td style={{ textAlign: 'center' }}><input type="checkbox" defaultChecked={role.id === 1 || role.id === 2} className="custom-checkbox" /></td>
+                                    <td style={{ textAlign: 'center' }}><input type="checkbox" defaultChecked={true} className="custom-checkbox" /></td>
+                                    <td style={{ textAlign: 'center' }}><input type="checkbox" defaultChecked={true} className="custom-checkbox" /></td>
+                                    <td style={{ textAlign: 'center' }}><input type="checkbox" defaultChecked={role.id === 1 || role.id === 2} className="custom-checkbox" /></td>
+                                    <td style={{ textAlign: 'center' }}><input type="checkbox" defaultChecked={role.id === 1} className="custom-checkbox" /></td>
+                                    <td style={{ textAlign: 'center' }}><input type="checkbox" defaultChecked={true} className="custom-checkbox" /></td>
+                                    <td style={{ textAlign: 'center' }}><input type="checkbox" defaultChecked={role.id === 1} className="custom-checkbox" /></td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    );
+
+    const renderLeaveTypeTab = () => (
+        <div className="config-section fade-in">
+            {renderGridHeader('Leave Types', leaveTypes.length, 'Add Type')}
+            <div className="config-table-wrapper">
+                <table className="config-table">
+                    <thead>
+                        <tr>
+                            <th>Color</th>
+                            <th>Name</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {leaveTypes.map(type => (
+                            <tr key={type.id}>
+                                <td>
+                                    <div className="table-logo type" style={{ color: type.color, background: `${type.color}15` }}>
+                                        <Layers size={16} />
+                                    </div>
+                                </td>
+                                <td className="font-semibold">{type.name}</td>
+                                <td><span className={`status-pill ${type.status.toLowerCase()}`}>{type.status}</span></td>
+                                <td>
+                                    <div className="table-actions">
+                                        <button className="action-btn edit" onClick={() => openEditModal(type)}><Edit2 size={16} /></button>
+                                        <button className="action-btn delete" onClick={() => handleDelete(type.id)}><Trash2 size={16} /></button>
+                                    </div>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    );
+
+    const renderPolicyManagementTab = () => {
+        const filteredAssignments = policyAssignments.filter(a => a.level === policyLevelFilter);
+
+        return (
+            <div className="config-section fade-in">
+                <div className="tab-header-actions mb-6">
+                    <div className="header-info">
+                        <h2 className="section-title">Policy Assignment (Levels)</h2>
+                        <span className="count-badge">{policyAssignments.length} Total Assignments</span>
+                    </div>
+                    <div className="header-controls">
+                        <div className="search-box-mini">
+                            <Search size={16} className="search-icon-mini" />
+                            <input
+                                type="text"
+                                placeholder="Search assignments..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                            />
+                        </div>
+                        <button className="btn-primary flex-items gap-2" onClick={() => openAddModal()}>
+                            <Plus size={18} /> Assign Policy
+                        </button>
+                    </div>
+                </div>
+
+                <div className="policy-level-tabs mb-6">
+                    {['Company', 'Department', 'Designation', 'Individual'].map(level => (
+                        <button
+                            key={level}
+                            className={`level-btn ${policyLevelFilter === level ? 'active' : ''}`}
+                            onClick={() => setPolicyLevelFilter(level)}
+                        >
+                            {level} Level
+                        </button>
+                    ))}
+                </div>
+
+                <div className="config-table-wrapper">
+                    {filteredAssignments.length > 0 ? (
+                        <table className="config-table">
+                            <thead>
+                                <tr>
+                                    <th>Name/Scope</th>
+                                    <th>Assignment Level</th>
+                                    <th>Policy Template</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {filteredAssignments.map(assignment => {
+                                    const template = policyTemplates.find(t => t.id === assignment.templateId);
+                                    return (
+                                        <tr key={assignment.id}>
+                                            <td className="font-semibold">{assignment.scope}</td>
+                                            <td><span className="table-badge">{assignment.level}</span></td>
+                                            <td>{template?.name || 'Unknown'}</td>
+                                            <td><span className={`status-pill ${assignment.status.toLowerCase()}`}>{assignment.status}</span></td>
+                                            <td>
+                                                <div className="table-actions">
+                                                    <button className="action-btn edit" onClick={() => openEditModal(assignment)}><Edit2 size={16} /></button>
+                                                    <button className="action-btn delete" onClick={() => handleDelete(assignment.id)}><Trash2 size={16} /></button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    ) : (
+                        <div className="empty-state-card card-outline">
+                            <p>No assignments found for {policyLevelFilter} level.</p>
+                        </div>
+                    )}
+                </div>
+            </div>
+        );
+    };
+
+    const handleDeletePolicy = (id) => {
+        if (window.confirm('Are you sure you want to delete this leave policy?')) {
+            setLeaveTypes(prev => prev.filter(t => t.id !== id));
+            // Also clean up settings
+            const newSettings = { ...policySettings };
+            delete newSettings[id];
+            setPolicySettings(newSettings);
+        }
+    };
+
+    const renderLeavePolicyManagementTab = () => {
+        const settings = policySettings[selectedPolicyTypeId] || {};
+
+        if (!isPolicyFormOpen) {
+            return (
+                <div className="config-section fade-in">
+                    <div className="tab-header-actions">
+                        <div className="header-info">
+                            <h2 className="section-title">Leave Policy Management</h2>
+                            <span className="count-badge">{leaveTypes.length} Policies Available</span>
+                        </div>
+                        <div className="header-controls">
+                            <button className="btn-primary blue-theme" onClick={() => setIsPolicyFormOpen(true)}>
+                                <Plus size={18} /> Apply Leave Policy
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="policy-table-wrapper-refined">
+                        <table className="policy-summary-table">
+                            <thead>
+                                <tr>
+                                    <th>Leave Type</th>
+                                    <th>Yearly Days</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {leaveTypes.map(type => (
+                                    <tr key={type.id}>
+                                        <td className="font-semibold">{type.name}</td>
+                                        <td>{policySettings[type.id]?.yearlyDays || 0} Days</td>
+                                        <td>
+                                            <span className={`status-pill ${policySettings[type.id]?.status?.toLowerCase() || 'active'}`}>
+                                                {policySettings[type.id]?.status || 'Active'}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div className="table-actions">
+                                                <button
+                                                    className="action-btn edit"
+                                                    title="Edit Policy"
+                                                    onClick={() => {
+                                                        setSelectedPolicyTypeId(type.id);
+                                                        setIsPolicyFormOpen(true);
+                                                    }}
+                                                >
+                                                    <Edit2 size={16} />
+                                                </button>
+                                                <button
+                                                    className="action-btn delete"
+                                                    title="Delete Policy"
+                                                    onClick={() => handleDeletePolicy(type.id)}
+                                                >
+                                                    <Trash2 size={16} />
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            );
+        }
+
+        return (
+            <div className="config-section fade-in">
+                <div className="policy-management-container selection-layout refined-form">
+                    <div className="form-header-row">
+                        <button className="back-btn" onClick={() => setIsPolicyFormOpen(false)}>
+                            <ArrowLeft size={18} /> Back to List
+                        </button>
+                        <h2 className="form-title">Apply Leave Policy</h2>
+                    </div>
+
+                    <div className="policy-config-header refined">
+                        <div className="input-group">
+                            <label className="required-label">Leave Type</label>
+                            <select
+                                className="policy-template-select theme-blue"
+                                value={selectedPolicyTypeId}
+                                onChange={(e) => setSelectedPolicyTypeId(parseInt(e.target.value))}
+                            >
+                                {leaveTypes.map(type => (
+                                    <option key={type.id} value={type.id}>{type.name}</option>
+                                ))}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div className="policy-form-card premium">
+                        <div className="policy-form-grid">
+                            {/* Early Days */}
+                            <div className="policy-field-row premium">
+                                <label>Early Days</label>
+                                <input
+                                    type="number"
+                                    className="policy-input-premium"
+                                    value={settings.earlyDays}
+                                    onChange={(e) => handlePolicyChange(selectedPolicyTypeId, 'earlyDays', parseInt(e.target.value) || 0)}
+                                />
+                            </div>
+
+                            {/* Carry Forward */}
+                            <div className="policy-field-row premium">
+                                <label>Carry Forward</label>
+                                <div className="toggle-wrapper">
+                                    <label className="toggle-switch blue">
+                                        <input
+                                            type="checkbox"
+                                            checked={settings.carryForward}
+                                            onChange={(e) => handlePolicyChange(selectedPolicyTypeId, 'carryForward', e.target.checked)}
+                                        />
+                                        <span className="toggle-slider"></span>
+                                    </label>
+                                    <span className="toggle-label">{settings.carryForward ? 'Yes' : 'No'}</span>
+                                </div>
+                            </div>
+
+                            {/* CF Limit - Only shown if Carry Forward is enabled */}
+                            {settings.carryForward && (
+                                <div className="policy-field-row premium">
+                                    <label>CF Limit</label>
+                                    <input
+                                        type="number"
+                                        className="policy-input-premium"
+                                        value={settings.cfLimit}
+                                        onChange={(e) => handlePolicyChange(selectedPolicyTypeId, 'cfLimit', parseInt(e.target.value) || 0)}
+                                    />
+                                </div>
+                            )}
+
+                            {/* Max / Month */}
+                            <div className="policy-field-row premium">
+                                <label>Max / Month</label>
+                                <input
+                                    type="number"
+                                    className="policy-input-premium"
+                                    value={settings.maxPerMonth}
+                                    onChange={(e) => handlePolicyChange(selectedPolicyTypeId, 'maxPerMonth', parseInt(e.target.value) || 0)}
+                                />
+                            </div>
+
+                            {/* Paid / Unpaid */}
+                            <div className="policy-field-row premium">
+                                <label>Paid / Unpaid</label>
+                                <div className="radio-group-premium">
+                                    <label className="radio-item-premium">
+                                        <input
+                                            type="radio"
+                                            name="paid-status"
+                                            checked={settings.paid === true}
+                                            onChange={() => handlePolicyChange(selectedPolicyTypeId, 'paid', true)}
+                                        />
+                                        <div className="radio-custom blue"></div>
+                                        <span>Paid</span>
+                                    </label>
+                                    <label className="radio-item-premium">
+                                        <input
+                                            type="radio"
+                                            name="paid-status"
+                                            checked={settings.paid === false}
+                                            onChange={() => handlePolicyChange(selectedPolicyTypeId, 'paid', false)}
+                                        />
+                                        <div className="radio-custom blue"></div>
+                                        <span>Unpaid</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            {/* Approval Level */}
+                            <div className="policy-field-row premium">
+                                <label>Approval Level</label>
+                                <select
+                                    className="policy-select-premium theme-blue"
+                                    value={settings.approvalLevel}
+                                    onChange={(e) => handlePolicyChange(selectedPolicyTypeId, 'approvalLevel', e.target.value)}
+                                >
+                                    <option value="Manager">Manager</option>
+                                    <option value="HR">HR</option>
+                                    <option value="Director">Director</option>
+                                </select>
+                            </div>
+
+                            {/* Medical Proof */}
+                            <div className="policy-field-row premium">
+                                <label>Medical Proof</label>
+                                <div className="medical-field-group">
+                                    <div className="toggle-wrapper">
+                                        <label className="toggle-switch blue">
+                                            <input
+                                                type="checkbox"
+                                                checked={settings.medicalProof}
+                                                onChange={(e) => handlePolicyChange(selectedPolicyTypeId, 'medicalProof', e.target.checked)}
+                                            />
+                                            <span className="toggle-slider"></span>
+                                        </label>
+                                        <span className="toggle-label">{settings.medicalProof ? 'Yes' : 'No'}</span>
+                                    </div>
+                                    {settings.medicalProof && (
+                                        <div className="medical-after-inline">
+                                            <input
+                                                type="number"
+                                                className="policy-input-premium mini"
+                                                value={settings.medicalAfter}
+                                                onChange={(e) => handlePolicyChange(selectedPolicyTypeId, 'medicalAfter', parseInt(e.target.value) || 0)}
+                                            />
+                                            <span className="sub-text">After N days</span>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Eligibility (Days) */}
+                            <div className="policy-field-row premium">
+                                <label>Eligibility (Days)</label>
+                                <div className="input-with-label">
+                                    <input
+                                        type="number"
+                                        className="policy-input-premium"
+                                        value={settings.eligibilityDays}
+                                        onChange={(e) => handlePolicyChange(selectedPolicyTypeId, 'eligibilityDays', parseInt(e.target.value) || 0)}
+                                    />
+                                    <span className="unit-label">days</span>
+                                </div>
+                            </div>
+
+                            {/* Applicable Level */}
+                            <div className="policy-field-row premium">
+                                <label>Applicable Level</label>
+                                <select
+                                    className="policy-select-premium theme-blue"
+                                    value={settings.applicableLevel}
+                                    onChange={(e) => handlePolicyChange(selectedPolicyTypeId, 'applicableLevel', e.target.value)}
+                                >
+                                    <option value="All">All</option>
+                                    <option value="Department">Department</option>
+                                    <option value="Designation">Designation</option>
+                                    <option value="Individual">Individual</option>
+                                </select>
+                            </div>
+
+                            {/* Status */}
+                            <div className="policy-field-row premium">
+                                <label>Status</label>
+                                <select
+                                    className="policy-select-premium theme-blue"
+                                    value={settings.status || 'Active'}
+                                    onChange={(e) => handlePolicyChange(selectedPolicyTypeId, 'status', e.target.value)}
+                                >
+                                    <option value="Active">Active</option>
+                                    <option value="Inactive">Inactive</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+    };
+
+    const renderUserPrivilegeTab = () => {
+        return (
+            <div className="config-section fade-in">
+                <div className="tab-header-actions mb-6">
+                    <div className="header-info">
+                        <h2 className="section-title">User Privilege Settings</h2>
+                        <p className="text-muted text-small">Hierarchical view of privileges across Roles, Departments, and Designations.</p>
+                    </div>
+                </div>
+
+                <div className="config-table-wrapper privilege-table-wrapper" style={{ overflowX: 'auto' }}>
+                    <table className="config-table privilege-table">
+                        <thead>
+                            <tr>
+                                <th style={{ minWidth: '250px', position: 'sticky', left: 0, zIndex: 2, background: '#f8fafc' }}>Role / Dept / Desg</th>
+                                <th style={{ textAlign: 'center', minWidth: '100px', background: '#fef3c7' }}>Select All</th>
+                                {PRIVILEGE_COLUMNS.map(col => (
+                                    <th key={col.key} style={{ textAlign: 'center', minWidth: '120px' }}>{col.label}</th>
+                                ))}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {roles.map(role => (
+                                <React.Fragment key={role.id}>
+                                    {/* Role Row */}
+                                    <tr className="role-row">
+                                        <td className="sticky-col" style={{ position: 'sticky', left: 0, zIndex: 1, background: '#f0f7ff', paddingLeft: '1.5rem', fontWeight: 'bold' }}>
+                                            <Shield size={16} className="inline mr-2 text-primary" /> {role.name}
+                                        </td>
+                                        <td style={{ textAlign: 'center', background: '#fffbeb' }}>
+                                            <input
+                                                type="checkbox"
+                                                className="custom-checkbox group-checkbox"
+                                                onChange={(e) => handleRowToggle('role', { roleId: role.id }, e.target.checked)}
+                                            />
+                                        </td>
+                                        {PRIVILEGE_COLUMNS.map(col => (
+                                            <td key={col.key} style={{ textAlign: 'center' }}>
+                                                {/* Individual checkboxes removed from role rows as per requirement */}
+                                            </td>
+                                        ))}
+                                    </tr>
+                                    {/* Department Rows */}
+                                    {departments.map(dept => (
+                                        <React.Fragment key={`${role.id}-${dept.id}`}>
+                                            <tr className="dept-row">
+                                                <td className="sticky-col" style={{ position: 'sticky', left: 0, zIndex: 1, background: '#fafafa', paddingLeft: '3rem', color: '#475569' }}>
+                                                    <UsersIcon size={14} className="inline mr-2 text-muted" /> {dept.name}
+                                                </td>
+                                                <td style={{ textAlign: 'center', background: '#fffbeb' }}>
+                                                    <input
+                                                        type="checkbox"
+                                                        className="custom-checkbox group-checkbox"
+                                                        onChange={(e) => handleRowToggle('dept', { roleId: role.id, deptId: dept.id }, e.target.checked)}
+                                                    />
+                                                </td>
+                                                {PRIVILEGE_COLUMNS.map(col => (
+                                                    <td key={col.key} style={{ textAlign: 'center' }}>
+                                                        <input
+                                                            type="checkbox"
+                                                            className="custom-checkbox"
+                                                            checked={!!userPrivileges[`role-${role.id}-dept-${dept.id}-${col.key}`]}
+                                                            onChange={(e) => handlePrivilegeToggle(`role-${role.id}-dept-${dept.id}-${col.key}`, e.target.checked)}
+                                                        />
+                                                    </td>
+                                                ))}
+                                            </tr>
+                                            {/* Designation Rows */}
+                                            {designations.filter(des => des.department === dept.name).map(des => (
+                                                <tr key={`${role.id}-${dept.id}-${des.id}`} className="desg-row">
+                                                    <td className="sticky-col" style={{ position: 'sticky', left: 0, zIndex: 1, background: '#ffffff', paddingLeft: '4.5rem', fontSize: '13px', color: '#64748b' }}>
+                                                        <Award size={14} className="inline mr-2 text-muted" /> {des.name}
+                                                    </td>
+                                                    <td style={{ background: '#fdfcf7' }}></td>
+                                                    {PRIVILEGE_COLUMNS.map(col => (
+                                                        <td key={col.key} style={{ textAlign: 'center' }}>
+                                                            <input
+                                                                type="checkbox"
+                                                                className="custom-checkbox"
+                                                                checked={!!userPrivileges[`role-${role.id}-dept-${dept.id}-desg-${des.id}-${col.key}`]}
+                                                                onChange={(e) => handlePrivilegeToggle(`role-${role.id}-dept-${dept.id}-desg-${des.id}-${col.key}`, e.target.checked)}
+                                                            />
+                                                        </td>
+                                                    ))}
+                                                </tr>
+                                            ))}
+                                        </React.Fragment>
+                                    ))}
+                                </React.Fragment>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        );
+    };
+
+    const renderEmailTab = () => (
+        <div className="config-section email-config-section fade-in">
+            <h2 className="section-title mb-6">Email Settings</h2>
+            <div className="email-config-container card-outline">
+                <div className="config-group">
+                    <h3>Recipients Configuration</h3>
+                    <div className="form-grid">
+                        <div className="input-group full-width">
+                            <label>Default Admin 'To' Email</label>
+                            <input
+                                type="email"
+                                value={emailConfig.adminTo}
+                                onChange={(e) => setEmailConfig({ ...emailConfig, adminTo: e.target.value })}
+                                placeholder="admin@example.com"
+                            />
+                        </div>
+                        <div className="input-group full-width">
+                            <label>Default HR 'CC' Email</label>
+                            <input
+                                type="email"
+                                value={emailConfig.adminCc}
+                                onChange={(e) => setEmailConfig({ ...emailConfig, adminCc: e.target.value })}
+                                placeholder="hr@example.com"
+                            />
+                        </div>
+                    </div>
+                </div>
+
+                <div className="config-group divider-top pt-6">
+                    <h3>Notification Triggers</h3>
+                    <div className="checkbox-grid">
+                        <label className="checkbox-item">
+                            <input
+                                type="checkbox"
+                                checked={emailConfig.notifyOnSubmit}
+                                onChange={(e) => setEmailConfig({ ...emailConfig, notifyOnSubmit: e.target.checked })}
+                            />
+                            <span>Notify on Leave Submission</span>
+                        </label>
+                        <label className="checkbox-item">
+                            <input
+                                type="checkbox"
+                                checked={emailConfig.notifyOnApproval}
+                                onChange={(e) => setEmailConfig({ ...emailConfig, notifyOnApproval: e.target.checked })}
+                            />
+                            <span>Notify on Approval</span>
+                        </label>
+                        <label className="checkbox-item">
+                            <input
+                                type="checkbox"
+                                checked={emailConfig.notifyOnRejection}
+                                onChange={(e) => setEmailConfig({ ...emailConfig, notifyOnRejection: e.target.checked })}
+                            />
+                            <span>Notify on Rejection</span>
+                        </label>
+                        <label className="checkbox-item">
+                            <input
+                                type="checkbox"
+                                checked={emailConfig.notifyOnCancellation}
+                                onChange={(e) => setEmailConfig({ ...emailConfig, notifyOnCancellation: e.target.checked })}
+                            />
+                            <span>Notify on Cancellation</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div className="email-preview-note">
+                    <p><strong>Note:</strong> Emails include employee details, leave type, dates, and balance summary by default.</p>
+                </div>
+
+                <div className="config-footer pt-6">
+                    <button className="btn-primary flex-items gap-2" onClick={() => handleSave()}>
+                        <Save size={18} /> Save Email Configuration
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+
+    return (
+        <div className="page-container fade-in config-container">
+            <div className="config-content card">
+                {activeTab === 'company' && renderCompanyTab()}
+                {activeTab === 'departments' && renderDepartmentTab()}
+                {activeTab === 'designations' && renderDesignationTab()}
+                {activeTab === 'roles' && renderRoleTab()}
+                {activeTab === 'user-privilege' && renderUserPrivilegeTab()}
+                {activeTab === 'leave-types' && renderLeaveTypeTab()}
+                {activeTab === 'policy-mgmt' && renderPolicyManagementTab()}
+                {activeTab === 'leave-policy-mgmt' && renderLeavePolicyManagementTab()}
+                {activeTab === 'email' && renderEmailTab()}
+
+                {/* Email and Notifications remain as placeholders */}
+                {/* Content switching handled above */}
+            </div>
+
+            {/* Modal Overlay */}
+            {showModal && (
+                <div className="modal-overlay fade-in">
+                    <div className="modal-container config-modal slide-up">
+                        <div className="modal-header">
+                            <div>
+                                <h2>
+                                    {modalData ? 'Edit ' : 'Add New '}
+                                    {activeTab === 'policy-mgmt' ? 'Policy' :
+                                        activeTab === 'leave-policy-mgmt' ? 'Leave Rule Set' :
+                                            activeTab.charAt(0).toUpperCase() + activeTab.slice(1).replace('-', ' ')}
+                                </h2>
+                                <p className="text-muted text-small">Fill in the details below.</p>
+                            </div>
+                            <button className="close-btn" onClick={() => setShowModal(false)}>
+                                <X size={20} />
+                            </button>
+                        </div>
+                        <form className="modal-form" onSubmit={handleSave}>
+                            <div className="modal-body">
+                                <div className="form-grid">
+                                    {(activeTab === 'departments' || activeTab === 'designations') && (
+                                        <div className="input-group full-width">
+                                            <label>Company Name</label>
+                                            <select name="company" defaultValue={modalData?.company} required>
+                                                <option value="">Select Company</option>
+                                                {companies.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
+                                            </select>
+                                        </div>
+                                    )}
+                                    {activeTab === 'designations' && (
+                                        <div className="input-group full-width">
+                                            <label>Department</label>
+                                            <select name="department" defaultValue={modalData?.department} required>
+                                                <option value="">Select Department</option>
+                                                {departments.map(d => <option key={d.id} value={d.name}>{d.name}</option>)}
+                                            </select>
+                                        </div>
+                                    )}
+                                    <div className="input-group full-width">
+                                        <label>{activeTab === 'policy-mgmt' ? 'Policy Name' : `${activeTab.charAt(0).toUpperCase() + activeTab.slice(1)} Name`}</label>
+                                        <input type="text" name="name" placeholder="Enter name" defaultValue={modalData?.name || modalData?.scope} required />
+                                    </div>
+                                    {activeTab !== 'company' && activeTab !== 'departments' && activeTab !== 'designations' && activeTab !== 'roles' && activeTab !== 'leave-types' && activeTab !== 'policy-mgmt' && (
+                                        <div className="input-group">
+                                            <label>Code / Prefix</label>
+                                            <input type="text" name="code" placeholder="e.g. SGIC" defaultValue={modalData?.code} required />
+                                        </div>
+                                    )}
+
+                                    {activeTab === 'company' && (
+                                        <>
+                                            <div className="input-group full-width">
+                                                <label>Company Logo (URL or Profile Photo)</label>
+                                                <div className="combined-logo-input" style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                                                    {selectedLogoFile && (
+                                                        <img
+                                                            src={URL.createObjectURL(selectedLogoFile)}
+                                                            alt="Preview"
+                                                            style={{ width: '40px', height: '40px', borderRadius: '4px', objectFit: 'cover' }}
+                                                        />
+                                                    )}
+                                                    <input
+                                                        type="text"
+                                                        name="logo"
+                                                        placeholder="Enter URL or initials"
+                                                        defaultValue={modalData?.logo}
+                                                        style={{ flex: 1 }}
+                                                    />
+                                                    <div className="file-upload-wrapper" style={{ position: 'relative', overflow: 'hidden', display: 'inline-block' }}>
+                                                        <button type="button" className={`btn-${selectedLogoFile ? 'primary' : 'secondary'}`} style={{ padding: '8px 16px', fontSize: '12px', width: '120px', textOverflow: 'ellipsis', whiteSpace: 'nowrap', overflow: 'hidden' }}>
+                                                            {selectedLogoFile ? 'Change Photo' : 'Upload Photo'}
+                                                        </button>
+                                                        <input
+                                                            type="file"
+                                                            name="logoFile"
+                                                            accept="image/*"
+                                                            onChange={(e) => {
+                                                                if (e.target.files && e.target.files[0]) {
+                                                                    setSelectedLogoFile(e.target.files[0]);
+                                                                }
+                                                            }}
+                                                            style={{ position: 'absolute', left: 0, top: 0, opacity: 0, cursor: 'pointer', width: '100%', height: '100%' }}
+                                                        />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="input-group full-width">
+                                                <label>Company Address</label>
+                                                <textarea
+                                                    name="address"
+                                                    placeholder="Enter full address"
+                                                    defaultValue={modalData?.address}
+                                                    rows="3"
+                                                    style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #e5e7eb', resize: 'vertical' }}
+                                                ></textarea>
+                                            </div>
+                                        </>
+                                    )}
+                                    {activeTab === 'leave-types' && (
+                                        <>
+                                            <div className="input-group full-width">
+                                                <label>Color Selection</label>
+                                                <div className="premium-color-picker-v3">
+                                                    <div className="color-header-row">
+                                                        <div
+                                                            className="color-main-preview"
+                                                            style={{ backgroundColor: formColor }}
+                                                        ></div>
+                                                        <div className="color-hex-display">
+                                                            Selected: <span className="hex-value">{formColor.toLowerCase()}</span>
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="picker-container">
+                                                        {/* Saturation/Value Palette */}
+                                                        <div
+                                                            className="sv-palette"
+                                                            style={{ backgroundColor: `hsl(${colorHSV.h}, 100%, 50%)` }}
+                                                            onClick={handlePaletteClick}
+                                                        >
+                                                            <div className="sv-gradient-white"></div>
+                                                            <div className="sv-gradient-black"></div>
+                                                            <div className="sv-pointer" style={{ left: `${colorHSV.s}%`, top: `${100 - colorHSV.v}%` }}></div>
+                                                        </div>
+
+                                                        {/* Hue Slider and Controls */}
+                                                        <div className="picker-controls">
+                                                            <div className="picker-actions">
+                                                                <button type="button" className="eyedropper-btn"><Search size={16} /></button>
+                                                                <div className="circle-preview" style={{ backgroundColor: formColor }}></div>
+                                                                <div className="hue-slider-wrapper">
+                                                                    <div className="hue-slider" onClick={handleHueClick}>
+                                                                        <div className="hue-pointer" style={{ left: `${(colorHSV.h / 360) * 100}%` }}></div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+
+                                                            <div className="rgb-inputs">
+                                                                {(() => {
+                                                                    // Simple Hex to RGB for display
+                                                                    const r = parseInt(formColor.slice(1, 3), 16) || 0;
+                                                                    const g = parseInt(formColor.slice(3, 5), 16) || 0;
+                                                                    const b = parseInt(formColor.slice(5, 7), 16) || 0;
+                                                                    return (
+                                                                        <>
+                                                                            <div className="rgb-field">
+                                                                                <input type="text" value={r} readOnly />
+                                                                                <label>R</label>
+                                                                            </div>
+                                                                            <div className="rgb-field">
+                                                                                <input type="text" value={g} readOnly />
+                                                                                <label>G</label>
+                                                                            </div>
+                                                                            <div className="rgb-field">
+                                                                                <input type="text" value={b} readOnly />
+                                                                                <label>B</label>
+                                                                            </div>
+                                                                        </>
+                                                                    );
+                                                                })()}
+                                                                <div className="rgb-toggle">
+                                                                    <Settings size={14} />
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Hidden input for form submission */}
+                                                    <input type="hidden" name="color" value={formColor} />
+                                                </div>
+                                            </div>
+                                        </>
+                                    )}
+
+                                    {activeTab === 'policy-mgmt' && (
+                                        <>
+                                            <div className="input-group full-width">
+                                                <label>Select Template</label>
+                                                <select name="templateId" defaultValue={modalData?.templateId} className="full-width">
+                                                    <option value="">Select Template</option>
+                                                    {policyTemplates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                                                </select>
+                                            </div>
+                                        </>
+                                    )}
+
+                                    {activeTab === 'leave-policy-mgmt' && (
+                                        <>
+                                            <div className="input-group">
+                                                <label>Staff Category Eligibility</label>
+                                                <select name="eligibility" defaultValue={modalData?.eligibility || 'All'}>
+                                                    <option value="All">All Staff</option>
+                                                    <option value="Permanent">Permanent Only</option>
+                                                    <option value="Trainees">Trainees Only</option>
+                                                </select>
+                                            </div>
+                                            <div className="input-group">
+                                                <label>Annual Days</label>
+                                                <input type="number" name="annual" defaultValue={modalData?.annual || 20} />
+                                            </div>
+                                            <div className="input-group">
+                                                <label>Sick Days</label>
+                                                <input type="number" name="sick" defaultValue={modalData?.sick || 10} />
+                                            </div>
+                                            <div className="input-group">
+                                                <label>Max Total Leave Days</label>
+                                                <input type="number" name="maxLeaveDays" defaultValue={modalData?.maxLeaveDays || 30} />
+                                            </div>
+                                            <div className="input-group">
+                                                <label>Policy Expiry Date</label>
+                                                <input type="text" name="expiry" placeholder="e.g. Dec 31" defaultValue={modalData?.expiry} />
+                                            </div>
+                                            <div className="input-group">
+                                                <label>Accrual Rules</label>
+                                                <select name="accrualRules" defaultValue={modalData?.accrualRules || 'Monthly'}>
+                                                    <option value="Monthly">Monthly Accrual</option>
+                                                    <option value="Quarterly">Quarterly Accrual</option>
+                                                    <option value="Annual">Annual Accrual</option>
+                                                    <option value="N/A">None (Fixed)</option>
+                                                </select>
+                                            </div>
+                                            <div className="input-group flex-items gap-2 pt-4">
+                                                <input type="checkbox" name="accrual" defaultChecked={modalData?.accrual} id="enable-accrual" />
+                                                <label htmlFor="enable-accrual" className="mb-0">Enable Auto-Accrual</label>
+                                            </div>
+                                            <div className="input-group flex-items gap-2 pt-4">
+                                                <input type="checkbox" name="carryForward" defaultChecked={modalData?.carryForward} id="enable-carry" />
+                                                <label htmlFor="enable-carry" className="mb-0">Enable Carry-forward</label>
+                                            </div>
+                                            <div className="input-group flex-items gap-2 pt-4">
+                                                <input type="checkbox" name="advanceLeave" defaultChecked={modalData?.advanceLeave} id="enable-advance" />
+                                                <label htmlFor="enable-advance" className="mb-0">Allow Advance Leave</label>
+                                            </div>
+                                        </>
+                                    )}
+                                    <div className="input-group">
+                                        <label>Status</label>
+                                        <select name="status" defaultValue={modalData?.status || 'Active'}>
+                                            <option value="Active">Active</option>
+                                            <option value="Inactive">Inactive</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="modal-footer">
+                                <button type="button" className="btn-secondary" onClick={() => setShowModal(false)}>Cancel</button>
+                                <button type="submit" className="btn-primary">
+                                    {modalData ? 'Update Details' :
+                                        activeTab === 'policy-mgmt' ? 'Assign Policy' :
+                                            activeTab === 'leave-policy-mgmt' ? 'Create Rule Set' :
+                                                `Create ${activeTab.replace('-', ' ')}`}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};
+
+export default Configuration;
