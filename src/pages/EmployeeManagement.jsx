@@ -2,17 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { Search, Plus, Filter, Edit2, Trash2, X, ChevronRight, ChevronDown } from 'lucide-react';
+import { INITIAL_EMPLOYEES } from '../data/employeeData';
 import './EmployeeManagement.css';
 
 const EmployeeManagement = () => {
     const location = useLocation();
-    const [employees, setEmployees] = useState([
-        { id: 'EMP001', name: 'Sarah Johnson', email: 'sarah.j@company.com', department: 'Engineering', designation: 'Employee', userType: 'Staff', subType: 'Permanent Staff ', status: 'Active', company: 'SCIG', role: 'User' },
-        { id: 'EMP002', name: 'Michael Chen', email: 'michael.c@company.com', department: 'Marketing', designation: 'Manager', userType: 'Staff', subType: 'Supervisor', status: 'Active', company: 'SCIG', role: 'Admin' },
-        { id: 'EMP003', name: 'Emily Davis', email: 'emily.d@company.com', department: 'HR', designation: 'Employee', userType: 'Staff', subType: 'Permanent  Staff', status: 'Active', company: 'SCIG', role: 'User' },
-        { id: 'EMP004', name: 'James Wilson', email: 'james.w@company.com', department: 'Engineering', designation: 'Manager', userType: 'Staff', subType: 'Supervisor', status: 'Active', company: 'SCIG', role: 'Admin' },
-        { id: 'EMP005', name: 'Lisa Anderson', email: 'lisa.a@company.com', department: 'Sales', designation: 'Employee', userType: 'Trainees', subType: 'Internship', status: 'Inactive', company: 'SCIG', role: 'User' },
-    ]);
+    const [employees, setEmployees] = useState(INITIAL_EMPLOYEES);
 
 
     const [searchTerm, setSearchTerm] = useState('');
@@ -41,7 +36,8 @@ const EmployeeManagement = () => {
     const handleOpenModal = (defaults = null) => {
         const baseEmployee = {
             id: '', name: '', email: '', department: '', designation: '', company: 'SCIG', role: 'User',
-            userType: 'Staff', subType: 'Permanent Staff', privileges: '', policy: '', status: 'Active'
+            userType: 'Staff', subType: 'Permanent Staff', privileges: '', policy: '', status: 'Active',
+            assignment: 'System Assign'
         };
 
         if (defaults && !defaults.id) {
@@ -220,124 +216,167 @@ const EmployeeManagement = () => {
 
             {isModalOpen && createPortal(
                 <div className="modal-overlay">
-                    <div className="modal-container slide-up">
-                        <div className="modal-header">
-                            <div>
+                    <div className="modal-content-premium">
+                        <div className="modal-header-premium">
+                            <div className="header-text">
                                 <h2>{isEditing ? 'Edit' : 'Add New'} {getEntityName()}</h2>
-                                <p className="text-muted text-small">Please fill in the details below</p>
+                                <p>Please fill in the details below</p>
                             </div>
-                            <button className="close-btn" onClick={handleCloseModal}>
+                            <button className="close-btn-premium" onClick={handleCloseModal}>
                                 <X size={20} />
                             </button>
                         </div>
 
-                        <form onSubmit={handleSave} className="modal-form">
-                            <div className="modal-body">
-                                <div className="form-grid">
-                                    <div className="input-group">
+                        <form onSubmit={handleSave} className="modal-form-premium">
+                            <div className="form-scroll-area">
+                                <div className="form-row-two">
+                                    <div className="form-group-premium">
                                         <label>Full Name</label>
                                         <input
                                             type="text"
                                             placeholder="John Doe"
-                                            value={currentEmployee.name}
+                                            value={currentEmployee.name || ''}
                                             onChange={e => setCurrentEmployee({ ...currentEmployee, name: e.target.value })}
                                             required
                                         />
                                     </div>
-                                    <div className="input-group">
+                                    <div className="form-group-premium">
                                         <label>User ID</label>
                                         <input
                                             type="text"
                                             placeholder="USR006"
-                                            value={currentEmployee.id}
+                                            value={currentEmployee.id || ''}
                                             onChange={e => setCurrentEmployee({ ...currentEmployee, id: e.target.value })}
                                             required
                                         />
                                     </div>
-                                    <div className="input-group full-width">
-                                        <label>Email</label>
-                                        <input
-                                            type="email"
-                                            placeholder="john.doe@company.com"
-                                            value={currentEmployee.email}
-                                            onChange={e => setCurrentEmployee({ ...currentEmployee, email: e.target.value })}
-                                            required
-                                        />
-                                    </div>
-                                    <div className="input-group">
+                                </div>
+
+                                <div className="form-group-premium full-width">
+                                    <label>Email</label>
+                                    <input
+                                        type="email"
+                                        placeholder="john.doe@company.com"
+                                        value={currentEmployee.email || ''}
+                                        onChange={e => setCurrentEmployee({ ...currentEmployee, email: e.target.value })}
+                                        required
+                                    />
+                                </div>
+
+                                <div className="form-row-two">
+                                    <div className="form-group-premium">
                                         <label>Staff Type</label>
-                                        <select value={currentEmployee.userType} onChange={handleUserTypeChange} required>
-                                            {Object.keys(userTypeOptions).map(type => (
-                                                <option key={type} value={type}>{type}</option>
-                                            ))}
-                                        </select>
+                                        <div className="select-wrapper-premium">
+                                            <select value={currentEmployee.userType || 'Staff'} onChange={handleUserTypeChange} required>
+                                                {Object.keys(userTypeOptions).map(type => (
+                                                    <option key={type} value={type}>{type}</option>
+                                                ))}
+                                            </select>
+                                            <ChevronDown size={18} className="select-icon-right" />
+                                        </div>
                                     </div>
-                                    <div className="input-group">
+                                    <div className="form-group-premium">
                                         <label>Sub Type</label>
-                                        <select value={currentEmployee.subType} onChange={e => setCurrentEmployee({ ...currentEmployee, subType: e.target.value })} required>
-                                            {userTypeOptions[currentEmployee.userType]?.map(sub => (
-                                                <option key={sub} value={sub}>{sub}</option>
-                                            ))}
-                                        </select>
+                                        <div className="select-wrapper-premium">
+                                            <select value={currentEmployee.subType || ''} onChange={e => setCurrentEmployee({ ...currentEmployee, subType: e.target.value })} required>
+                                                {userTypeOptions[currentEmployee.userType]?.map(sub => (
+                                                    <option key={sub} value={sub}>{sub}</option>
+                                                ))}
+                                            </select>
+                                            <ChevronDown size={18} className="select-icon-right" />
+                                        </div>
                                     </div>
-                                    <div className="input-group">
+                                </div>
+
+                                <div className="form-row-two">
+                                    <div className="form-group-premium">
                                         <label>Company</label>
                                         <input
                                             type="text"
                                             placeholder="Enter company"
-                                            value={currentEmployee.company}
+                                            value={currentEmployee.company || ''}
                                             onChange={e => setCurrentEmployee({ ...currentEmployee, company: e.target.value })}
                                         />
                                     </div>
-                                    <div className="input-group">
+                                    <div className="form-group-premium">
                                         <label>Department</label>
-                                        <select value={currentEmployee.department} onChange={e => setCurrentEmployee({ ...currentEmployee, department: e.target.value })} required>
-                                            <option value="">Select department</option>
-                                            <option value="Engineering">Engineering</option>
-                                            <option value="Marketing">Marketing</option>
-                                            <option value="HR">HR</option>
-                                            <option value="Sales">Sales</option>
-                                        </select>
+                                        <div className="select-wrapper-premium">
+                                            <select value={currentEmployee.department || ''} onChange={e => setCurrentEmployee({ ...currentEmployee, department: e.target.value })} required>
+                                                <option value="">Select department</option>
+                                                <option value="Engineering">Engineering</option>
+                                                <option value="Marketing">Marketing</option>
+                                                <option value="HR">HR</option>
+                                                <option value="Sales">Sales</option>
+                                            </select>
+                                            <ChevronDown size={18} className="select-icon-right" />
+                                        </div>
                                     </div>
-                                    <div className="input-group">
+                                </div>
+
+                                <div className="form-row-two">
+                                    <div className="form-group-premium">
                                         <label>Designation</label>
-                                        <select value={currentEmployee.designation} onChange={e => setCurrentEmployee({ ...currentEmployee, designation: e.target.value })} required>
-                                            <option value="">Select designation</option>
-                                            <option value="Manager">Manager</option>
-                                            <option value="Employee">Employee</option>
-                                        </select>
+                                        <div className="select-wrapper-premium">
+                                            <select value={currentEmployee.designation || ''} onChange={e => setCurrentEmployee({ ...currentEmployee, designation: e.target.value })} required>
+                                                <option value="">Select designation</option>
+                                                <option value="Manager">Manager</option>
+                                                <option value="Employee">Employee</option>
+                                            </select>
+                                            <ChevronDown size={18} className="select-icon-right" />
+                                        </div>
                                     </div>
-                                    <div className="input-group">
+                                    <div className="form-group-premium">
                                         <label>Join Date</label>
                                         <input
                                             type="date"
-                                            value={currentEmployee.joinDate}
+                                            value={currentEmployee.joinDate || ''}
                                             onChange={e => setCurrentEmployee({ ...currentEmployee, joinDate: e.target.value })}
                                             required
                                         />
                                     </div>
-                                    <div className="input-group full-width">
-                                        <label>Role / Permissions</label>
-                                        <select value={currentEmployee.role} onChange={e => setCurrentEmployee({ ...currentEmployee, role: e.target.value })} required>
+                                </div>
+
+                                <div className="form-group-premium full-width">
+                                    <label>Role / Permissions</label>
+                                    <div className="select-wrapper-premium">
+                                        <select value={currentEmployee.role || 'Employee'} onChange={e => setCurrentEmployee({ ...currentEmployee, role: e.target.value })} required>
                                             <option value="Employee">Standard Employee</option>
                                             <option value="Manager">Managerial Access</option>
                                             <option value="Admin">System Administrator</option>
                                         </select>
+                                        <ChevronDown size={18} className="select-icon-right" />
                                     </div>
-                                    <div className="input-group full-width">
-                                        <label>Status</label>
-                                        <select value={currentEmployee.status} onChange={e => setCurrentEmployee({ ...currentEmployee, status: e.target.value })}>
+                                </div>
+
+                                 <div className="form-group-premium full-width">
+                                    <label>Assign</label>
+                                    <div className="select-wrapper-premium">
+                                        <select value={currentEmployee.assignment || 'Select Assignment'} onChange={e => setCurrentEmployee({ ...currentEmployee, assignment: e.target.value })}>
+                                            <option value="Select Assignment">Select Assignment</option>
+                                            {employees.map(emp => (
+                                                <option key={emp.id} value={emp.name}>{emp.name}</option>
+                                            ))}
+                                        </select>
+                                        <ChevronDown size={18} className="select-icon-right" />
+                                    </div>
+                                </div>
+
+                                <div className="form-group-premium full-width">
+                                    <label>Status</label>
+                                    <div className="select-wrapper-premium">
+                                        <select value={currentEmployee.status || 'Active'} onChange={e => setCurrentEmployee({ ...currentEmployee, status: e.target.value })}>
                                             <option value="Active">Active</option>
                                             <option value="Inactive">Inactive</option>
                                         </select>
+                                        <ChevronDown size={18} className="select-icon-right" />
                                     </div>
                                 </div>
                             </div>
-                            <div className="modal-footer">
-                                <button type="button" className="btn-secondary" onClick={handleCloseModal}>
+                            <div className="modal-footer-premium">
+                                <button type="button" className="btn-cancel-premium" onClick={handleCloseModal}>
                                     Cancel
                                 </button>
-                                <button type="submit" className="btn-primary">
+                                <button type="submit" className="btn-save-premium">
                                     {isEditing ? 'Update User' : 'Register User'}
                                 </button>
                             </div>

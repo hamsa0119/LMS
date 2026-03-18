@@ -22,7 +22,8 @@ import {
     Menu,
     ChevronLeft,
     Settings,
-    BookOpen
+    BookOpen,
+    Briefcase
 } from 'lucide-react';
 import './Layout.css';
 
@@ -85,6 +86,7 @@ const MainLayout = () => {
         { path: '/configuration/company', label: 'Company Details', icon: <Building2 size={18} /> },
         { path: '/configuration/departments', label: 'Departments', icon: <Users2 size={18} /> },
         { path: '/configuration/designations', label: 'Designations', icon: <Award size={18} /> },
+        { path: '/configuration/staff-management', label: 'Staff Management', icon: <Briefcase size={18} /> },
         { path: '/configuration/roles', label: 'Roles & Privileges', icon: <Shield size={18} /> },
         { path: '/configuration/user-privilege', label: 'User Privilege', icon: <Shield size={18} /> },
         { path: '/configuration/leave-types', label: 'Leave Types', icon: <Layers size={18} /> },

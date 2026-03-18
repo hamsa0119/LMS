@@ -6,6 +6,7 @@ import {
     MoreVertical, Edit2, Trash2, X, Briefcase, Layers, List, Settings, Save, Clock, Check
 } from 'lucide-react';
 import { useStaff } from '../context/StaffContext';
+import { INITIAL_EMPLOYEES } from '../data/employeeData';
 import './Configuration.css';
 
 const Configuration = () => {
@@ -13,6 +14,7 @@ const Configuration = () => {
     const [activeTab, setActiveTab] = useState('company');
     const [showModal, setShowModal] = useState(false);
     const [modalData, setModalData] = useState(null);
+    const [formFields, setFormFields] = useState({});
     const [searchQuery, setSearchQuery] = useState('');
     const [policyLevelFilter, setPolicyLevelFilter] = useState('Company');
     const [selectedLogoFile, setSelectedLogoFile] = useState(null);
@@ -35,6 +37,12 @@ const Configuration = () => {
     const [designations, setDesignations] = useState([
         { id: 1, name: 'Software Engineer', code: 'SE', department: 'Engineering', level: 'L2', status: 'Active' },
         { id: 2, name: 'Senior Developer', code: 'SRD', department: 'Engineering', level: 'L4', status: 'Active' },
+    ]);
+
+    const [staffManagement, setStaffManagement] = useState([
+        { id: 1, name: 'Permanent Staff', type: 'Staff', status: 'Active', assignment: 'Designation' },
+        { id: 2, name: 'Contract Staff', type: 'Staff', status: 'Active', assignment: 'Department' },
+        { id: 3, name: 'Junior Staff', type: 'Sub Staff', status: 'Active', assignment: 'Individual' }
     ]);
 
     const [roles, setRoles] = useState([
@@ -140,7 +148,7 @@ const Configuration = () => {
     // Sync state with URL path
     useEffect(() => {
         const path = location.pathname.split('/').pop();
-        const validTabs = ['company', 'departments', 'designations', 'roles', 'user-privilege', 'staff-levels', 'leave-types', 'policy-mgmt', 'leave-policy-mgmt', 'email'];
+        const validTabs = ['company', 'departments', 'designations', 'staff-management', 'roles', 'user-privilege', 'staff-levels', 'leave-types', 'policy-mgmt', 'leave-policy-mgmt', 'email'];
         if (validTabs.includes(path)) {
             setTimeout(() => {
                 setActiveTab(path);
@@ -243,6 +251,67 @@ const Configuration = () => {
         setUserPrivileges(newState);
     };
 
+    const handlePolicyAssignment = (level, scope, templateId) => {
+        setPolicyAssignments(prev => {
+            // Remove any existing assignment for this specific level and scope
+            const filtered = prev.filter(a => !(a.level === level && a.scope === scope));
+
+            if (templateId === null) return filtered;
+
+            // Add new assignment
+            const newId = prev.length > 0 ? Math.max(...prev.map(a => a.id)) + 1 : 1;
+            return [...filtered, {
+                id: newId,
+                templateId,
+                level,
+                scope,
+                status: 'Active'
+            }];
+        });
+    };
+
+    const handlePolicyRowToggle = (type, ids, templateId) => {
+        const { companyId, deptId, desgId } = ids;
+
+        if (type === 'company') {
+            const company = companies.find(c => c.id === companyId);
+            if (company) {
+                handlePolicyAssignment('Company', company.name, templateId);
+                departments.filter(d => d.company === company.name).forEach(dept => {
+                    handlePolicyAssignment('Department', dept.name, templateId);
+                    designations.filter(des => des.department === dept.name).forEach(des => {
+                        handlePolicyAssignment('Designation', des.name, templateId);
+                        INITIAL_EMPLOYEES.filter(emp => (emp.company === 'SCIG' || emp.company === company.name) && emp.department === dept.name && (emp.designation === 'Manager' || emp.designation === 'Employee')).forEach(emp => {
+                            handlePolicyAssignment('Individual', emp.name, templateId);
+                        });
+                    });
+                });
+            }
+        } else if (type === 'dept') {
+            const company = companies.find(c => c.id === companyId);
+            const dept = departments.find(d => d.id === deptId);
+            if (dept) {
+                handlePolicyAssignment('Department', dept.name, templateId);
+                designations.filter(des => des.department === dept.name).forEach(des => {
+                    handlePolicyAssignment('Designation', des.name, templateId);
+                    INITIAL_EMPLOYEES.filter(emp => (emp.company === 'SCIG' || (company && emp.company === company.name)) && emp.department === dept.name && (emp.designation === 'Manager' || emp.designation === 'Employee')).forEach(emp => {
+                        handlePolicyAssignment('Individual', emp.name, templateId);
+                    });
+                });
+            }
+        } else if (type === 'desg') {
+            const company = companies.find(c => c.id === companyId);
+            const dept = departments.find(d => d.id === deptId);
+            const desg = designations.find(d => d.id === desgId);
+            if (desg) {
+                handlePolicyAssignment('Designation', desg.name, templateId);
+                INITIAL_EMPLOYEES.filter(emp => (emp.company === 'SCIG' || (company && emp.company === company.name)) && (dept ? emp.department === dept.name : true) && (emp.designation === (desg.name === 'Senior Developer' ? 'Manager' : 'Employee'))).forEach(emp => {
+                    handlePolicyAssignment('Individual', emp.name, templateId);
+                });
+            }
+        }
+    };
+
     const handleRowToggle = (type, ids, checked) => {
         const newState = { ...userPrivileges };
         const { roleId, deptId } = ids;
@@ -294,6 +363,9 @@ const Configuration = () => {
             case 'leave-policy-mgmt':
                 setPolicyTemplates(prev => prev.filter(item => item.id !== id));
                 break;
+            case 'staff-management':
+                setStaffManagement(prev => prev.filter(item => item.id !== id));
+                break;
             case 'staff-levels':
                 const isSub = staffSubLevels.some(s => s.id === id);
                 if (isSub) deleteStaffSubLevel(id);
@@ -311,6 +383,14 @@ const Configuration = () => {
         const formData = new FormData(form);
         const newData = Object.fromEntries(formData.entries());
 
+        // Merge controlled select values from formFields (these won't appear in FormData correctly
+        // when using defaultValue=undefined in Add mode)
+        Object.keys(formFields).forEach(key => {
+            if (formFields[key] !== undefined && formFields[key] !== null) {
+                newData[key] = formFields[key];
+            }
+        });
+
         // Handle numeric parsing & checkboxes for precise schemas
         if (activeTab === 'leave-policy-mgmt') {
             newData.accrual = form.accrual?.checked || false;
@@ -327,7 +407,7 @@ const Configuration = () => {
             newData.scope = newData.name;
         }
 
-        const isEdit = !!modalData;
+        const isEdit = !!(modalData?.id);
         const newId = isEdit ? modalData.id : Date.now();
         const payload = { ...modalData, ...newData, id: newId };
 
@@ -402,6 +482,9 @@ const Configuration = () => {
                     }
                 }
                 break;
+            case 'staff-management':
+                setStaffManagement(prev => isEdit ? prev.map(item => item.id === newId ? payload : item) : [...prev, payload]);
+                break;
             default:
                 break;
         }
@@ -409,21 +492,49 @@ const Configuration = () => {
         setShowModal(false);
     };
 
-    const openAddModal = () => {
-        setModalData(null);
-        setSelectedLogoFile(null); // Reset when opening modal
-        setFormColor('#3b82f6'); // Default color
+    const openAddModal = (initialData = null) => {
+        setModalData(initialData);
+        setSelectedLogoFile(null);
+        setFormColor('#3b82f6');
         setColorHSV({ h: 220, s: 76, v: 96 });
+        // Initialize controlled select fields with defaults for Add mode
+        setFormFields({
+            company: '',
+            department: '',
+            status: 'Active',
+            type: initialData?.type || 'Staff',
+            assignment: initialData?.assignment || 'Designation',
+            assignType: '',
+            templateId: '',
+            eligibility: 'All',
+            accrualRules: 'Monthly',
+            approvalLevel: 'Manager',
+            applicableLevel: 'All',
+        });
         setShowModal(true);
     };
 
     const openEditModal = (item) => {
         setModalData(item);
-        setSelectedLogoFile(null); // Reset when opening modal
+        setSelectedLogoFile(null);
         if (activeTab === 'leave-types' && item.color) {
             setFormColor(item.color);
             setColorHSV(hexToHSV(item.color));
         }
+        // Initialize controlled select fields from the existing item
+        setFormFields({
+            company: item.company || '',
+            department: item.department || '',
+            status: item.status || 'Active',
+            type: item.type || 'Staff',
+            assignment: item.assignment || 'Designation',
+            assignType: item.assignType || '',
+            templateId: item.templateId || '',
+            eligibility: item.eligibility || 'All',
+            accrualRules: item.accrualRules || 'Monthly',
+            approvalLevel: item.approvalLevel || 'Manager',
+            applicableLevel: item.applicableLevel || 'All',
+        });
         setShowModal(true);
     };
 
@@ -683,80 +794,139 @@ const Configuration = () => {
     );
 
     const renderPolicyManagementTab = () => {
-        const filteredAssignments = policyAssignments.filter(a => a.level === policyLevelFilter);
+        const POLICY_COLUMNS = policyTemplates.map(t => ({ id: t.id, label: t.name }));
 
         return (
             <div className="config-section fade-in">
                 <div className="tab-header-actions mb-6">
                     <div className="header-info">
-                        <h2 className="section-title">Policy Assignment (Levels)</h2>
-                        <span className="count-badge">{policyAssignments.length} Total Assignments</span>
+                        <h2 className="section-title">Policy Assignment Grid</h2>
+                        <p className="text-muted text-small">Hierarchical policy management from Company level down to individual Employees.</p>
                     </div>
                     <div className="header-controls">
-                        <div className="search-box-mini">
-                            <Search size={16} className="search-icon-mini" />
-                            <input
-                                type="text"
-                                placeholder="Search assignments..."
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                            />
-                        </div>
-                        <button className="btn-primary flex-items gap-2" onClick={() => openAddModal()}>
-                            <Plus size={18} /> Assign Policy
+                        <button className="btn-primary flex-items gap-2" onClick={() => setActiveTab('leave-policy-mgmt')}>
+                            <Plus size={18} /> Manage Templates
                         </button>
                     </div>
                 </div>
 
-                <div className="policy-level-tabs mb-6">
-                    {['Company', 'Department', 'Designation', 'Individual'].map(level => (
-                        <button
-                            key={level}
-                            className={`level-btn ${policyLevelFilter === level ? 'active' : ''}`}
-                            onClick={() => setPolicyLevelFilter(level)}
-                        >
-                            {level} Level
-                        </button>
-                    ))}
-                </div>
-
-                <div className="config-table-wrapper">
-                    {filteredAssignments.length > 0 ? (
-                        <table className="config-table">
-                            <thead>
-                                <tr>
-                                    <th>Name/Scope</th>
-
-                                    <th>Policy Template</th>
-                                    <th>Status</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {filteredAssignments.map(assignment => {
-                                    const template = policyTemplates.find(t => t.id === assignment.templateId);
-                                    return (
-                                        <tr key={assignment.id}>
-                                            <td className="font-semibold">{assignment.scope}</td>
-
-                                            <td>{template?.name || 'Unknown'}</td>
-                                            <td><span className={`status-pill ${assignment.status.toLowerCase()}`}>{assignment.status}</span></td>
-                                            <td>
-                                                <div className="table-actions">
-                                                    <button className="action-btn edit" onClick={() => openEditModal(assignment)}><Edit2 size={16} /></button>
-                                                    <button className="action-btn delete" onClick={() => handleDelete(assignment.id)}><Trash2 size={16} /></button>
-                                                </div>
+                <div className="config-table-wrapper privilege-table-wrapper" style={{ overflowX: 'auto' }}>
+                    <table className="config-table privilege-table">
+                        <thead>
+                            <tr>
+                                <th style={{ minWidth: '320px', position: 'sticky', left: 0, zIndex: 3, background: '#f8fafc' }}>Company / Dept / Desg / Person</th>
+                                <th style={{ textAlign: 'center', minWidth: '100px', background: '#fef3c7', position: 'sticky', left: '320px', zIndex: 2 }}>Clear All</th>
+                                {POLICY_COLUMNS.map(col => (
+                                    <th key={col.id} style={{ textAlign: 'center', minWidth: '220px' }}>{col.label}</th>
+                                ))}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {companies.map(company => (
+                                <React.Fragment key={company.id}>
+                                    {/* Company Level */}
+                                    <tr className="role-row">
+                                        <td className="sticky-col" style={{ position: 'sticky', left: 0, zIndex: 1, background: '#f0f7ff', paddingLeft: '1.5rem', fontWeight: 'bold' }}>
+                                            <Building2 size={16} className="inline mr-2 text-primary" /> {company.name}
+                                        </td>
+                                        <td style={{ textAlign: 'center', background: '#fffbeb', position: 'sticky', left: '320px', zIndex: 1 }}>
+                                            <input
+                                                type="checkbox"
+                                                className="custom-checkbox group-checkbox"
+                                                onChange={() => handlePolicyRowToggle('company', { companyId: company.id }, null)}
+                                            />
+                                        </td>
+                                        {POLICY_COLUMNS.map(col => (
+                                            <td key={col.id} style={{ textAlign: 'center' }}>
+                                                <input
+                                                    type="checkbox"
+                                                    className="custom-checkbox"
+                                                    checked={policyAssignments.some(a => a.level === 'Company' && a.scope === company.name && a.templateId === col.id)}
+                                                    onChange={(e) => handlePolicyRowToggle('company', { companyId: company.id }, e.target.checked ? col.id : null)}
+                                                />
                                             </td>
-                                        </tr>
-                                    );
-                                })}
-                            </tbody>
-                        </table>
-                    ) : (
-                        <div className="empty-state-card card-outline">
-                            <p>No assignments found for {policyLevelFilter} level.</p>
-                        </div>
-                    )}
+                                        ))}
+                                    </tr>
+
+                                    {/* Department Level */}
+                                    {departments.filter(d => d.company === company.name).map(dept => (
+                                        <React.Fragment key={`${company.id}-${dept.id}`}>
+                                            <tr className="dept-row">
+                                                <td className="sticky-col" style={{ position: 'sticky', left: 0, zIndex: 1, background: '#fafafa', paddingLeft: '3rem', color: '#475569' }}>
+                                                    <UsersIcon size={14} className="inline mr-2 text-muted" /> {dept.name}
+                                                </td>
+                                                <td style={{ textAlign: 'center', background: '#fffbeb', position: 'sticky', left: '320px', zIndex: 1 }}>
+                                                    <input
+                                                        type="checkbox"
+                                                        className="custom-checkbox group-checkbox"
+                                                        onChange={() => handlePolicyRowToggle('dept', { companyId: company.id, deptId: dept.id }, null)}
+                                                    />
+                                                </td>
+                                                {POLICY_COLUMNS.map(col => (
+                                                    <td key={col.id} style={{ textAlign: 'center' }}>
+                                                        <input
+                                                            type="checkbox"
+                                                            className="custom-checkbox"
+                                                            checked={policyAssignments.some(a => a.level === 'Department' && a.scope === dept.name && a.templateId === col.id)}
+                                                            onChange={(e) => handlePolicyRowToggle('dept', { companyId: company.id, deptId: dept.id }, e.target.checked ? col.id : null)}
+                                                        />
+                                                    </td>
+                                                ))}
+                                            </tr>
+
+                                            {/* Designation Level */}
+                                            {designations.filter(des => des.department === dept.name).map(des => (
+                                                <React.Fragment key={`${company.id}-${dept.id}-${des.id}`}>
+                                                    <tr className="desg-row">
+                                                        <td className="sticky-col" style={{ position: 'sticky', left: 0, zIndex: 1, background: '#ffffff', paddingLeft: '4.5rem', fontSize: '13px', color: '#64748b' }}>
+                                                            <Award size={14} className="inline mr-2 text-muted" /> {des.name}
+                                                        </td>
+                                                        <td style={{ background: '#fdfcf7', textAlign: 'center', position: 'sticky', left: '320px', zIndex: 1 }}>
+                                                            <input
+                                                                type="checkbox"
+                                                                className="custom-checkbox group-checkbox"
+                                                                onChange={() => handlePolicyRowToggle('desg', { companyId: company.id, deptId: dept.id, desgId: des.id }, null)}
+                                                            />
+                                                        </td>
+                                                        {POLICY_COLUMNS.map(col => (
+                                                            <td key={col.id} style={{ textAlign: 'center' }}>
+                                                                <input
+                                                                    type="checkbox"
+                                                                    className="custom-checkbox"
+                                                                    checked={policyAssignments.some(a => a.level === 'Designation' && a.scope === des.name && a.templateId === col.id)}
+                                                                    onChange={(e) => handlePolicyRowToggle('desg', { companyId: company.id, deptId: dept.id, desgId: des.id }, e.target.checked ? col.id : null)}
+                                                                />
+                                                            </td>
+                                                        ))}
+                                                    </tr>
+
+                                                    {/* Person Level */}
+                                                    {INITIAL_EMPLOYEES.filter(emp => (emp.company === 'SCIG' || emp.company === company.name) && emp.department === dept.name && (emp.designation === (des.name === 'Senior Developer' ? 'Manager' : 'Employee'))).map(person => (
+                                                        <tr key={`${company.id}-${dept.id}-${des.id}-${person.id}`} className="person-row-premium">
+                                                            <td className="sticky-col" style={{ position: 'sticky', left: 0, zIndex: 1, background: '#fcfdff', paddingLeft: '6rem', fontSize: '12px', color: '#94a3b8' }}>
+                                                                <Briefcase size={12} className="inline mr-2 text-primary opacity-50" /> {person.name}
+                                                            </td>
+                                                            <td style={{ background: '#f8fafc', position: 'sticky', left: '320px', zIndex: 1 }}></td>
+                                                            {POLICY_COLUMNS.map(col => (
+                                                                <td key={col.id} style={{ textAlign: 'center' }}>
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        className="custom-checkbox"
+                                                                        checked={policyAssignments.some(a => a.level === 'Individual' && a.scope === person.name && a.templateId === col.id)}
+                                                                        onChange={(e) => handlePolicyAssignment('Individual', person.name, e.target.checked ? col.id : null)}
+                                                                    />
+                                                                </td>
+                                                            ))}
+                                                        </tr>
+                                                    ))}
+                                                </React.Fragment>
+                                            ))}
+                                        </React.Fragment>
+                                    ))}
+                                </React.Fragment>
+                            ))}
+                        </tbody>
+                    </table>
                 </div>
             </div>
         );
@@ -1516,12 +1686,78 @@ const Configuration = () => {
         </div>
     );
 
+    const renderStaffTable = (title, data, btnText, defaultType) => (
+        <div className="config-group divider-top pt-6" style={{ marginTop: '20px' }}>
+            <div className="tab-header-actions mb-4" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div className="header-info">
+                    <h3 className="section-title" style={{ fontSize: '1.2rem', fontWeight: '600' }}>{title}</h3>
+                    <span className="count-badge">{data.length} Total</span>
+                </div>
+                <button className="btn-primary flex-items gap-2" onClick={() => openAddModal({ type: defaultType })}>
+                    <Plus size={18} /> {btnText}
+                </button>
+            </div>
+            <div className="config-table-wrapper">
+                <table className="config-table">
+                    <thead>
+                        <tr>
+                            <th>Icon</th>
+                            <th>Name</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {data.length > 0 ? data.map(staff => (
+                            <tr key={staff.id}>
+                                <td><div className="table-logo desg"><Briefcase size={16} /></div></td>
+                                <td className="font-semibold">{staff.name}</td>
+                                <td><span className={`status-pill ${staff.status.toLowerCase()}`}>{staff.status}</span></td>
+                                <td>
+                                    <div className="table-actions">
+                                        <button className="action-btn edit" onClick={() => openEditModal(staff)}><Edit2 size={16} /></button>
+                                        <button className="action-btn delete" onClick={() => handleDelete(staff.id)}><Trash2 size={16} /></button>
+                                    </div>
+                                </td>
+                            </tr>
+                        )) : (
+                            <tr>
+                                <td colSpan="4" className="text-center py-8 text-muted" style={{ textAlign: 'center' }}>
+                                    No {title} records found.
+                                </td>
+                            </tr>
+                        )}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    );
+
+    const renderStaffManagementTab = () => {
+        const staffList = staffManagement.filter(s => s.type === 'Staff');
+        const subStaffList = staffManagement.filter(s => s.type === 'Sub Staff');
+
+        return (
+            <div className="config-section fade-in">
+                <div className="tab-header-actions mb-6" style={{ borderBottom: '1px solid #e2e8f0', paddingBottom: '15px' }}>
+                    <div className="header-info">
+                        <h2 className="section-title" style={{ fontSize: '1.5rem' }}>Staff Management</h2>
+                        <p className="text-muted text-small">Manage staff and sub-staff categories.</p>
+                    </div>
+                </div>
+                {renderStaffTable('Staff', staffList, 'Add Staff', 'Staff')}
+                {renderStaffTable('Sub Staff', subStaffList, 'Add Sub Staff', 'Sub Staff')}
+            </div>
+        );
+    };
+
     return (
         <div className="page-container fade-in config-container">
             <div className="config-content card">
                 {activeTab === 'company' && renderCompanyTab()}
                 {activeTab === 'departments' && renderDepartmentTab()}
                 {activeTab === 'designations' && renderDesignationTab()}
+                {activeTab === 'staff-management' && renderStaffManagementTab()}
                 {activeTab === 'roles' && renderRoleTab()}
                 {activeTab === 'user-privilege' && renderUserPrivilegeTab()}
                 {activeTab === 'staff-levels' && renderStaffLevelsTab()}
@@ -1541,7 +1777,7 @@ const Configuration = () => {
                         <div className="modal-header">
                             <div>
                                 <h2>
-                                    {modalData ? 'Edit ' : (activeTab === 'policy-mgmt' ? 'Add ' : 'Add New ')}
+                                    {modalData?.id ? 'Edit ' : (activeTab === 'policy-mgmt' ? 'Add ' : 'Add New ')}
                                     {activeTab === 'policy-mgmt' ? 'Assign Policy' :
                                         activeTab === 'leave-policy-mgmt' ? 'Leave Rule Set' :
                                             activeTab.charAt(0).toUpperCase() + activeTab.slice(1).replace('-', ' ')}
@@ -1555,10 +1791,51 @@ const Configuration = () => {
                         <form className="modal-form" onSubmit={handleSave}>
                             <div className="modal-body">
                                 <div className="form-grid">
+                                    {activeTab === 'staff-levels' && (
+                                        <>
+                                            <div className="input-group full-width">
+                                                <label>Assign To</label>
+                                                <select
+                                                    name="assignType"
+                                                    value={formFields.assignType || ''}
+                                                    onChange={(e) => setFormFields(f => ({ ...f, assignType: e.target.value, assignment: '' }))}
+                                                    required
+                                                >
+                                                    <option value="">Select Assignment</option>
+                                                    <option value="Company">Company</option>
+                                                    <option value="Department">Department</option>
+                                                    <option value="Designation">Designation</option>
+                                                    <option value="Individual">Individual</option>
+                                                </select>
+                                            </div>
+                                            {formFields.assignType && (
+                                                <div className="input-group full-width">
+                                                    <label>Select {formFields.assignType}</label>
+                                                    <select
+                                                        name="assignment"
+                                                        value={formFields.assignment || ''}
+                                                        onChange={(e) => setFormFields(f => ({ ...f, assignment: e.target.value }))}
+                                                        required
+                                                    >
+                                                        <option value="">Select {formFields.assignType}</option>
+                                                        {formFields.assignType === 'Company' && companies.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
+                                                        {formFields.assignType === 'Department' && departments.map(d => <option key={d.id} value={d.name}>{d.name}</option>)}
+                                                        {formFields.assignType === 'Designation' && designations.map(d => <option key={d.id} value={d.name}>{d.name}</option>)}
+                                                        {formFields.assignType === 'Individual' && INITIAL_EMPLOYEES.map(emp => <option key={emp.id} value={emp.name}>{emp.name}</option>)}
+                                                    </select>
+                                                </div>
+                                            )}
+                                        </>
+                                    )}
                                     {(activeTab === 'departments' || activeTab === 'designations') && (
                                         <div className="input-group full-width">
                                             <label>Company Name</label>
-                                            <select name="company" defaultValue={modalData?.company} required>
+                                            <select
+                                                name="company"
+                                                value={formFields.company || ''}
+                                                onChange={(e) => setFormFields(f => ({ ...f, company: e.target.value }))}
+                                                required
+                                            >
                                                 <option value="">Select Company</option>
                                                 {companies.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
                                             </select>
@@ -1567,17 +1844,52 @@ const Configuration = () => {
                                     {activeTab === 'designations' && (
                                         <div className="input-group full-width">
                                             <label>Department</label>
-                                            <select name="department" defaultValue={modalData?.department} required>
+                                            <select
+                                                name="department"
+                                                value={formFields.department || ''}
+                                                onChange={(e) => setFormFields(f => ({ ...f, department: e.target.value }))}
+                                                required
+                                            >
                                                 <option value="">Select Department</option>
                                                 {departments.map(d => <option key={d.id} value={d.name}>{d.name}</option>)}
                                             </select>
                                         </div>
                                     )}
                                     <div className="input-group full-width">
-                                        <label>{activeTab === 'policy-mgmt' ? 'Policy Name' : `${activeTab.charAt(0).toUpperCase() + activeTab.slice(1)} Name`}</label>
+                                        <label>{activeTab === 'policy-mgmt' ? 'Policy Name' : `${activeTab.charAt(0).toUpperCase() + activeTab.slice(1).replace('-', ' ')} Name`}</label>
                                         <input type="text" name="name" placeholder="Enter name" defaultValue={modalData?.name || modalData?.scope} required />
                                     </div>
-                                    {activeTab !== 'company' && activeTab !== 'departments' && activeTab !== 'designations' && activeTab !== 'roles' && activeTab !== 'leave-types' && activeTab !== 'policy-mgmt' && (
+                                    {activeTab === 'staff-management' && (
+                                        <>
+                                            <div className="input-group">
+                                                <label>Staff Type</label>
+                                                <select
+                                                    name="type"
+                                                    value={formFields.type || 'Staff'}
+                                                    onChange={(e) => setFormFields(f => ({ ...f, type: e.target.value }))}
+                                                    required
+                                                >
+                                                    <option value="Staff">Staff</option>
+                                                    <option value="Sub Staff">Sub Staff</option>
+                                                </select>
+                                            </div>
+                                            <div className="input-group">
+                                                <label>Assignment Level</label>
+                                                <select
+                                                    name="assignment"
+                                                    value={formFields.assignment || 'Designation'}
+                                                    onChange={(e) => setFormFields(f => ({ ...f, assignment: e.target.value }))}
+                                                    required
+                                                >
+                                                    <option value="Company">Company</option>
+                                                    <option value="Department">Department</option>
+                                                    <option value="Designation">Designation</option>
+                                                    <option value="Individual">Individual</option>
+                                                </select>
+                                            </div>
+                                        </>
+                                    )}
+                                    {activeTab !== 'company' && activeTab !== 'departments' && activeTab !== 'designations' && activeTab !== 'staff-management' && activeTab !== 'roles' && activeTab !== 'leave-types' && activeTab !== 'policy-mgmt' && (
                                         <div className="input-group">
                                             <label>Code / Prefix</label>
                                             <input type="text" name="code" placeholder="e.g. SGIC" defaultValue={modalData?.code} required />
@@ -1796,7 +2108,11 @@ const Configuration = () => {
                                     )}
                                     <div className="input-group">
                                         <label>Status</label>
-                                        <select name="status" defaultValue={modalData?.status || 'Active'}>
+                                        <select
+                                            name="status"
+                                            value={formFields.status || 'Active'}
+                                            onChange={(e) => setFormFields(f => ({ ...f, status: e.target.value }))}
+                                        >
                                             <option value="Active">Active</option>
                                             <option value="Inactive">Inactive</option>
                                         </select>
@@ -1806,7 +2122,7 @@ const Configuration = () => {
                             <div className="modal-footer">
                                 <button type="button" className="btn-secondary" onClick={() => setShowModal(false)}>Cancel</button>
                                 <button type="submit" className="btn-primary">
-                                    {modalData ? 'Update Details' :
+                                    {modalData?.id ? 'Update Details' :
                                         activeTab === 'policy-mgmt' ? 'Assign Policy' :
                                             activeTab === 'leave-policy-mgmt' ? 'Create Rule Set' :
                                                 `Create ${activeTab.replace('-', ' ')}`}
