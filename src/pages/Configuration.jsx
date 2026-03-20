@@ -798,16 +798,9 @@ const Configuration = () => {
 
         return (
             <div className="config-section fade-in">
-                <div className="tab-header-actions mb-6">
-                    <div className="header-info">
-                        <h2 className="section-title">Policy Assignment Grid</h2>
-                        <p className="text-muted text-small">Hierarchical policy management from Company level down to individual Employees.</p>
-                    </div>
-                    <div className="header-controls">
-                        <button className="btn-primary flex-items gap-2" onClick={() => setActiveTab('leave-policy-mgmt')}>
-                            <Plus size={18} /> Manage Templates
-                        </button>
-                    </div>
+                <div className="header-info mb-6">
+                    <h2 className="section-title">Policy Assignment Grid</h2>
+                    <p className="text-muted text-small">Hierarchical policy management from Company level down to individual Employees.</p>
                 </div>
 
                 <div className="config-table-wrapper privilege-table-wrapper" style={{ overflowX: 'auto' }}>
@@ -1778,9 +1771,10 @@ const Configuration = () => {
                             <div>
                                 <h2>
                                     {modalData?.id ? 'Edit ' : (activeTab === 'policy-mgmt' ? 'Add ' : 'Add New ')}
-                                    {activeTab === 'policy-mgmt' ? 'Assign Policy' :
-                                        activeTab === 'leave-policy-mgmt' ? 'Leave Rule Set' :
-                                            activeTab.charAt(0).toUpperCase() + activeTab.slice(1).replace('-', ' ')}
+                                    {modalData?.type ? modalData.type :
+                                        (activeTab === 'policy-mgmt' ? 'Assign Policy' :
+                                            activeTab === 'leave-policy-mgmt' ? 'Leave Rule Set' :
+                                                activeTab.charAt(0).toUpperCase() + activeTab.slice(1).replace('-', ' '))}
                                 </h2>
                                 <p className="text-muted text-small">Fill in the details below.</p>
                             </div>
@@ -1856,10 +1850,14 @@ const Configuration = () => {
                                         </div>
                                     )}
                                     <div className="input-group full-width">
-                                        <label>{activeTab === 'policy-mgmt' ? 'Policy Name' : `${activeTab.charAt(0).toUpperCase() + activeTab.slice(1).replace('-', ' ')} Name`}</label>
+                                        <label>
+                                            {activeTab === 'policy-mgmt' ? 'Policy Name' : 
+                                             modalData?.type ? `${modalData.type} Name` : 
+                                             `${activeTab.charAt(0).toUpperCase() + activeTab.slice(1).replace('-', ' ')} Name`}
+                                        </label>
                                         <input type="text" name="name" placeholder="Enter name" defaultValue={modalData?.name || modalData?.scope} required />
                                     </div>
-                                    {activeTab === 'staff-management' && (
+                                    {activeTab === 'staff-management' && modalData?.id && (
                                         <>
                                             <div className="input-group">
                                                 <label>Staff Type</label>
@@ -2125,7 +2123,7 @@ const Configuration = () => {
                                     {modalData?.id ? 'Update Details' :
                                         activeTab === 'policy-mgmt' ? 'Assign Policy' :
                                             activeTab === 'leave-policy-mgmt' ? 'Create Rule Set' :
-                                                `Create ${activeTab.replace('-', ' ')}`}
+                                                `Create ${modalData?.type || activeTab.replace('-', ' ')}`}
                                 </button>
                             </div>
                         </form>

@@ -235,7 +235,7 @@ const LeaveManagement = () => {
 
                                     <div className="form-group-premium full-width mb-4">
                                         <label>CC</label>
-                                        <input type="text" className="form-control-premium" name="ccEmail" placeholder="hr@company.com, team@company.com" />
+                                        <input type="text" className="form-control-premium" name="ccEmail" defaultValue="hr@company.com" placeholder="hr@company.com, team@company.com" />
                                     </div>
 
                                     <div className="form-group-premium full-width mb-4">

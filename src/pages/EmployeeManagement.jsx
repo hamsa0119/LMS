@@ -263,6 +263,7 @@ const EmployeeManagement = () => {
                                     />
                                 </div>
 
+                                {!filters.subType && (
                                 <div className="form-row-two">
                                     <div className="form-group-premium">
                                         <label>Staff Type</label>
@@ -287,6 +288,7 @@ const EmployeeManagement = () => {
                                         </div>
                                     </div>
                                 </div>
+                                )}
 
                                 <div className="form-row-two">
                                     <div className="form-group-premium">

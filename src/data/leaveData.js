@@ -8,7 +8,10 @@ export const LEAVE_REQUESTS = [
     days: 5, 
     reason: 'Family vacation', 
     status: 'Approved', 
-    createdAt: 'Dec 19, 2024 9:00 AM' 
+    createdAt: 'Dec 19, 2024 9:00 AM',
+    toName: 'David Lee',
+    toEmail: 'david.lee@company.com',
+    ccEmails: [{ name: 'HR Department', email: 'hr@company.com' }]
   },
   { 
     id: 'LR-1002', 
@@ -19,7 +22,10 @@ export const LEAVE_REQUESTS = [
     days: 2, 
     reason: 'Medical appointment', 
     status: 'Approved', 
-    createdAt: 'Dec 17, 2024 3:15 PM' 
+    createdAt: 'Dec 17, 2024 3:15 PM',
+    toName: 'David Lee',
+    toEmail: 'david.lee@company.com',
+    ccEmails: [{ name: 'HR Department', email: 'hr@company.com' }]
   },
   { 
     id: 'LR-1003', 
@@ -30,7 +36,10 @@ export const LEAVE_REQUESTS = [
     days: 2, 
     reason: 'Personal matters', 
     status: 'Pending', 
-    createdAt: 'Dec 21, 2024 11:30 AM' 
+    createdAt: 'Dec 21, 2024 11:30 AM',
+    toName: 'David Lee',
+    toEmail: 'david.lee@company.com',
+    ccEmails: [{ name: 'HR Department', email: 'hr@company.com' }]
   },
   { 
     id: 'LR-1004', 
@@ -41,6 +50,9 @@ export const LEAVE_REQUESTS = [
     days: 3, 
     reason: 'Holiday', 
     status: 'Approved', 
-    createdAt: 'Apr 05, 2026 10:00 AM' 
+    createdAt: 'Apr 05, 2026 10:00 AM',
+    toName: 'David Lee',
+    toEmail: 'david.lee@company.com',
+    ccEmails: [{ name: 'HR Department', email: 'hr@company.com' }]
   }
 ];
